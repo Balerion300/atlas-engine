@@ -11,7 +11,7 @@ function combinePacks(world,art){
  if(art.world!==world.id||art.worldVersion!==world.version)bad('Incompatible world and art versions');
  if(!Array.isArray(world.eras)||!world.eras.length||world.eras.some(e=>!key(e))||
     new Set(world.eras).size!==world.eras.length||!world.eras.includes(world.defaultEra))bad('Invalid eras');
- if(!Number.isFinite(world.milesPerUnit)||world.milesPerUnit<=0)bad('Invalid scale');
+ if(world.milesPerUnit!==null&&(!Number.isFinite(world.milesPerUnit)||world.milesPerUnit<=0))bad('Invalid scale');
  if(!Array.isArray(world.places)||!world.places.length)bad('Invalid places');
  const byId=new Map(),eras=new Set(world.eras);
  for(const p of world.places){
@@ -31,6 +31,18 @@ function combinePacks(world,art){
   }
   overrides.set(id,variants)
  }
+ // The art pack can interleave ornament with registered map layers. Omission
+ // or replacement of a skin must not remove any registered geography.
+ const layers=[...world.layers||[],...art.layers||[]];
+ const layerIds=new Set(layers.map(l=>l.id));
+ if(layerIds.size!==layers.length||layers.some(l=>!key(l.id)))bad('Invalid or duplicate layer');
+ const order=art.layerOrder||[...layerIds];
+ if(order.length!==layerIds.size||new Set(order).size!==order.length||order.some(k=>!layerIds.has(k)))bad('Invalid layer order');
+ const fields=order.map(id=>{
+  const layer=layers.find(l=>l.id===id);
+  const style=art.layerStyles?.[id];
+  return style?{...layer,style:{...layer.style,...style}}:layer
+ });
  const defaultEra=world.defaultEra,scale=world.milesPerUnit;
  function resolve(id,era=defaultEra){
   if(!eras.has(era))bad('Unknown era '+era);
@@ -40,7 +52,8 @@ function combinePacks(world,art){
   const symbol=variants?.get(era)||variants?.get('*')||defaults.get(p.kind)||'dot';
   return {...p,symbol}
  }
- return Object.freeze({resolve,ids:Object.freeze([...byId.keys()]),miles(units){
+ return Object.freeze({resolve,ids:Object.freeze([...byId.keys()]),layers:Object.freeze(fields),miles(units){
+   if(scale===null)bad('No calibrated scale');
    if(!Number.isFinite(units)||units<0)bad('Invalid distance');
    return units*scale
  }})

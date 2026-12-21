@@ -1,0 +1,464 @@
+'use strict';
+// A classic script: load roads.js first. Distances use the world's planar
+// coordinates. Named links are always stable place IDs, never display labels.
+const AtlasTravel=(()=>{
+ const makeNetwork=typeof module!=='undefined'&&module.exports?require('./roads.js'):makeRoadNetwork;
+ const names={direct:'Straight',draw:'Draw',road:'Road',sea:'Sea',river:'River'};
+ const paceNames={foot:'On foot',horse:'Horse',wagon:'Wagon',army:'Army',ship:'Ship',boat:'River boat'};
+ const profiles={foot:18,horse:35,wagon:12,army:15,ship:100,boat:40,up:9};
+ const methods=mode=>mode==='sea'?['ship']:mode==='river'?['boat']:['foot','horse','wagon','army'];
+ const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const length=points=>points.slice(1).reduce((n,p,i)=>n+gap(points[i],p),0);
+ const point=p=>[p.x,p.y];
+ const check=(test,msg)=>{if(!test)throw new Error(msg)};
+ const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+ const equal=(a,b)=>gap(a,b)<1e-7;
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:n<10?2:n>=1000?0:1});
+ const amount=(n,unit)=>n>0&&n<.01?'<0.01 '+unit:fmt(n)+' '+unit;
+ const summary=t=>t.local||t.legs?.length&&t.legs.every(l=>l.local)?'Local transfer':
+  (t.approximate?'≈ ':'')+amount(t.distance,t.unit)+(t.days===null?'':' · '+amount(t.days,t.days===1?'day':'days'));
+ const byId=list=>new Map(list.map(p=>[p.id,p]));
+ const copy=o=>JSON.parse(JSON.stringify(o));
+ function rate(n){check(Number.isFinite(n)&&n>0,'Enter a positive daily distance.');return n}
+
+ // Reaches follow the current. A parent begins at a reviewed confluence.
+ // Projection onto a line never creates a new connection between rivers.
+ function waterways({reaches={},stops=[]}={}){
+  const paths=new Map(),index=byId(stops);
+  for(const [key,r] of Object.entries(reaches)){
+   check(r.points.length>=2&&r.points.every(valid),'Invalid river geometry.');
+   const s=[0];
+   for(let i=1;i<r.points.length;i++)s.push(s[i-1]+gap(r.points[i-1],r.points[i]));
+   check(s.at(-1)>0,'Empty river reach.');
+   paths.set(key,{...r,s})
+  }
+  for(const key of paths.keys()){
+   const seen=new Set();
+   for(let k=key;k;k=paths.get(k).parent){
+    check(paths.has(k)&&!seen.has(k),'Invalid river confluence.');seen.add(k)
+   }
+  }
+  function project(key,xy){
+   const r=paths.get(key);
+   if(!r)return null;
+   let best=null;
+   for(let i=1;i<r.points.length;i++){
+    const [x,y]=r.points[i-1],dx=r.points[i][0]-x,dy=r.points[i][1]-y;
+    if(!dx&&!dy)continue;
+    const t=Math.max(0,Math.min(1,((xy[0]-x)*dx+(xy[1]-y)*dy)/(dx*dx+dy*dy)));
+    const p=[x+dx*t,y+dy*t],offset=gap(p,xy);
+    if(!best||offset<best.offset)best={key,point:p,s:r.s[i-1]+t*(r.s[i]-r.s[i-1]),offset}
+   }
+   return best
+  }
+  function locate(p){
+   const q=index.get(p.id);
+   return q?project(q.reach,q.point):p.reach?project(p.reach,p.point):null
+  }
+  function snap(xy,tolerance){
+   let best=null;
+   for(const key of paths.keys()){
+    const hit=project(key,xy);
+    if(hit.offset<=tolerance&&(!best||hit.offset<best.offset))best=hit
+   }
+   if(!best)return null;
+   const marker=stops.find(q=>q.mark&&q.reach===best.key&&gap(q.point,best.point)<Math.min(3,tolerance));
+   return marker?{id:marker.id}:{point:best.point,reach:best.key}
+  }
+  function trail(start){
+   if(!start)return [];
+   const chain=[start];let key=start.key;
+   while((key=paths.get(key).parent))chain.push({key,s:0,point:paths.get(key).points[0]});
+   return chain
+  }
+  function route(a,b,era){
+   const A=trail(locate(a)),B=trail(locate(b)),parts=[],notes=new Set();
+   let u,v;
+   while(A.length&&B.length&&A.at(-1).key===B.at(-1).key){u=A.pop();v=B.pop()}
+   check(u,'No mapped river connects these stops.');
+   function section(p,q){
+    if(Math.abs(p.s-q.s)<1e-7)return;
+    const r=paths.get(p.key),low=Math.min(p.s,q.s),high=Math.max(p.s,q.s),upstream=p.s>q.s;
+    const mid=r.points.filter((_,i)=>r.s[i]>low+1e-8&&r.s[i]<high-1e-8);
+    if(upstream)mid.reverse();
+    parts.push({name:r.name||p.key,points:[p.point,...mid,q.point],upstream,units:high-low});
+    if(r.note)notes.add(r.note);
+    if(r.notesByEra?.[era])notes.add(r.notesByEra[era])
+   }
+   function end(p){const r=paths.get(p.key);return {key:p.key,s:r.s.at(-1),point:r.points.at(-1)}}
+   A.forEach(p=>section(p,end(p)));section(u,v);B.reverse().forEach(p=>section(end(p),p));
+   for(const s of [a,b])if(index.get(s.id)?.note)notes.add(index.get(s.id).note);
+   check(parts.length||!a.id||!b.id,'These stops share a mapped river point. '+([...notes].join(' ')||'No distance is charted between them.'));
+   return {parts,notes:[...notes]}
+  }
+  return {route,snap,index,paths,locate}
+ }
+
+ function create(world,options={}){
+  const places=byId(world.places),rules=world.roadRules||{},water=waterways(world.rivers);
+  check(places.size===world.places.length,'Duplicate location IDs.');
+  const sea=world.sea||{},ports=byId(sea.ports||[]);
+  const roads=makeNetwork(world.roads||{},{sites:{},sharedEnds:[],junctions:[],namesBeforeJunction:[],...rules},
+   world.places.map(p=>({...p,name:p.id})));
+  for(const q of water.index.values())if(q.mark&&!places.has(q.id)){
+   places.set(q.id,{...q,x:q.point[0],y:q.point[1]})
+  }
+  const modes=['direct','draw'];
+  if(Object.keys(world.roads||{}).length)modes.push('road');
+  if(ports.size>1&&Object.keys(sea.paths||{}).length)modes.push('sea');
+  if(water.paths.size)modes.push('river');
+  const scale=world.milesPerUnit,measured=scale!=null;
+  if(measured)rate(scale);
+  const multiplier=scale??1,unit=measured?'mi':'map units';
+  let era=String(options.era??world.defaultEra??''),mode=options.mode||'direct',entries=[],title='';
+  const rates={...profiles,...world.travelRates},storageKey='atlas.journeys.v1.'+world.id;
+  let land='foot';
+  const checkEra=e=>check(!world.eras||world.eras.includes(e),'Unknown date.');
+  const available=(p,date)=>p&&!p.outline&&p.route!==false&&(!p.available||p.available.includes(date));
+  const label=(p,date)=>p.dates?.[date]?.name||p.names?.[date]||p.name;
+  checkEra(era);check(modes.includes(mode),'Unknown route type.');
+  function road(p){
+   if(p.id&&!water.index.get(p.id)?.road)return roads.sites.get(p.id);
+   return roads.at({x:p.point[0],y:p.point[1]},1e-5)
+  }
+  function stop(s,date,i){
+   if(s.id){
+    const p=places.get(s.id);check(available(p,date),'A stop is unavailable on this date.');
+    return {id:p.id,name:label(p,date),point:point(p)}
+   }
+   check(valid(s.point),'Invalid waypoint.');
+   if(s.reach)check(water.locate(s)?.offset<1e-5,'Point outside the river.');
+   return {point:s.point.slice(),reach:s.reach,name:water.paths.get(s.reach)?.name||'Waypoint '+(i+1)}
+  }
+  function accessible(s,via){
+   if(via==='road')check(road(s),'Choose a stop on a mapped road.');
+   if(via==='river')check(water.locate(s),'Choose a stop on a mapped river.');
+   if(via==='sea')check(ports.has(s.id),'Choose a listed port.')
+  }
+  function choices(){
+   const list=[];
+   for(const p of places.values()){
+    if(!available(p,era))continue;
+    if(mode==='road'&&!roads.sites.has(p.id)&&!water.index.get(p.id)?.road)continue;
+    if(mode==='river'&&!water.index.has(p.id))continue;
+    if(mode==='sea'&&!ports.has(p.id))continue;
+    if(entries.at(-1)?.id!==p.id)list.push({id:p.id,name:label(p,era)})
+   }
+   return list.sort((a,b)=>a.name.localeCompare(b.name,'en'))
+  }
+  function voyage(a,b){
+   const A=ports.get(a.id),B=ports.get(b.id),notes=[A.note,B.note,'Plotted sailing estimate. Weather and port delays are excluded.'].filter(Boolean);
+   const ids=sea.paths[a.id+'|'+b.id]||sea.paths[b.id+'|'+a.id]?.slice().reverse();
+   check(Array.isArray(ids)&&ids.length,'No mapped sailing passage between these ports.');
+   if((A.approach||a.id)===(B.approach||b.id))return {parts:[],local:true,notes:[...notes,'Shared anchorage. Local transfer excluded.']};
+   const points=ids.map(i=>sea.nodes[i]);check(points.every(valid),'Invalid sailing path.');
+   return {parts:[{name:'Sea',points,units:length(points)}],notes}
+  }
+  function overland(a,b,date){
+   const path=roads.route(road(a),road(b));check(path,'No mapped road connects these stops.');
+   const parts=path.legs.map(l=>({name:l.road,points:l.points.map(point),units:l.units}));
+   const notes=[];
+   for(const id of path.gaps)if(id!==path.local?.name)notes.push('Transfer at '+(places.get(id)?.name||id)+' excluded.');
+   if(path.local)notes.push(path.local.warning||path.local.note);
+   for(const hint of rules.cautions||[]){
+    const [left,top,right,bottom]=hint.bounds;
+    if(hint.eras.includes(date)&&parts.some(p=>p.points.some(([x,y])=>x>=left&&x<=right&&y>=top&&y<=bottom)))notes.push(hint.note)
+   }
+   return {parts,notes,local:!!path.local}
+  }
+  function geometry(a,b,e,date){
+   const local=a.id&&b.id&&roads.neighbours(a.id,b.id);
+   if(e.mode==='draw'){
+    check(Array.isArray(e.path)&&e.path.length>=2&&e.path.every(valid)&&equal(a.point,e.path[0])&&equal(b.point,e.path.at(-1)),'Invalid drawn course.');
+    return {parts:[{name:'Drawn route',points:e.path,units:length(e.path)}],notes:['Drawn path only.']}
+   }
+   if(e.mode==='sea')return voyage(a,b);
+   if(e.mode==='river')return water.route(a,b,date);
+   if(local)return {parts:[],local:true,notes:[local.distance,local.note].filter(Boolean)};
+   if(e.mode==='road')return overland(a,b,date);
+   const override=measured&&a.id&&b.id&&world.directDistances?.find(q=>q.stops.includes(a.id)&&q.stops.includes(b.id));
+   return {parts:[{name:'Straight line',points:[a.point,b.point],units:override?override.miles/multiplier:gap(a.point,b.point)}],
+    notes:[override?override.note:'Straight line only. Terrain, water and crossings are ignored.']}
+  }
+  function leg(a,b,e,date){
+   check(modes.includes(e.mode)&&methods(e.mode).includes(e.method),'Invalid travel mode.');
+   check(!a.id||a.id!==b.id,'Choose a different stop.');
+   accessible(a,e.mode);accessible(b,e.mode);
+   const {parts,notes,local=false}=geometry(a,b,e,date);
+   let distance=0,days=0,excluded=0,last=a.point;
+   const sections=[];
+   rate(e.rate);if(e.mode==='river')rate(e.up);
+   for(const part of parts){
+    const d=part.units*multiplier;
+    const time=d/(part.upstream?e.up:e.rate);
+    distance+=d;days+=time;
+    excluded+=gap(last,part.points[0])*multiplier;last=part.points.at(-1);
+    const prev=sections.at(-1);
+    if(prev&&prev.name===part.name&&prev.upstream===part.upstream){
+     prev.distance+=d;if(measured)prev.days+=time
+    }else sections.push({name:part.name,distance:d,days:measured?time:null,upstream:part.upstream})
+   }
+   check(Number.isFinite(distance)&&Number.isFinite(days)&&(distance>0||local),'Choose two distinct points on this route.');
+   if(parts.length)excluded+=gap(last,b.point)*multiplier;
+   if(excluded>.01)notes.push('Approaches and gaps of about '+amount(excluded,unit)+' excluded.');
+   if(world.travelNote)notes.push(world.travelNote);
+   return {mode:e.mode,lines:parts.map(p=>p.points),unit,distance,days:measured?days:null,sections,local,approximate:!!world.approximate,
+    method:e.method,rate:e.rate,up:e.up,note:notes.filter(Boolean).join(' ')}
+  }
+  function compute(list,date){
+   const stops=list.map((s,i)=>stop(s,date,i));
+   const legs=list.slice(1).map((s,i)=>leg(stops[i],stops[i+1],s,date));
+   return {valid:true,stops,legs,unit,distance:legs.reduce((n,l)=>n+l.distance,0),
+    days:measured?legs.reduce((n,l)=>n+l.days,0):null}
+  }
+  let journey=compute([],era);
+  const trip=()=>({...journey,title,era,approximate:!!world.approximate});
+  function emit(){options.onChange?.(trip())}
+  const currentMethod=()=>['river','sea'].includes(mode)?methods(mode)[0]:land;
+  function settings(){
+   const method=currentMethod();
+   return {mode,method,rate:rates[method],...(mode==='river'?{up:rates.up}:{})}
+  }
+  function commit(list){
+   const next=compute(list,era);entries=list;journey=next;emit();return true
+  }
+  function refresh(){
+   try{journey=compute(entries,era)}
+   catch(error){journey={...compute([],era),valid:false,error:error.message,stops:entries.map((s,i)=>{
+    const p=places.get(s.id);return p?{id:p.id,name:label(p,era),point:point(p)}:stop(s,era,i)
+   })}}
+   emit()
+  }
+  function add(value,tolerance=0){
+   let next;
+   if(typeof value==='string')next={id:value};
+   else{
+    check(valid(value)&&tolerance>=0&&Number.isFinite(tolerance),'Invalid map position.');
+    if(mode==='river')next=water.snap(value,tolerance);
+    else if(mode==='road'){
+     const hit=roads.at({x:value[0],y:value[1]},tolerance)?.access[0];
+     if(hit)next={point:point(hit)}
+    }else next={point:value.slice()}
+   }
+   check(next,'Tap a mapped route or choose a listed stop.');
+   const s=stop(next,era,entries.length);accessible(s,mode);
+   if(entries.length){
+    Object.assign(next,settings());
+    if(mode==='draw')next.path=[journey.stops.at(-1).point,s.point]
+   }
+   return commit([...entries,next])
+  }
+  function draw(points){
+   check(Array.isArray(points)&&points.length>=2&&points.every(valid),'Draw a path on the map.');
+   const path=points.map(p=>p.slice()),next=entries.slice();
+   if(!next.length)next.push({point:path[0]});
+   else if(!equal(journey.stops.at(-1).point,path[0]))path.unshift(journey.stops.at(-1).point);
+   next.push({point:path.at(-1),mode:'draw',method:land,rate:rates[land],path});
+   return commit(next)
+  }
+  function setEra(value){
+   const next=String(value);checkEra(next);
+   if(era!==next){era=next;refresh()}
+  }
+  function setMode(value){
+   check(modes.includes(value),'This world has no such travel mode.');
+   mode=value;options.onMode?.(mode)
+  }
+  function setPace(method,value,up){
+   check(methods(mode).includes(method),'Unknown pace.');
+   rate(value);if(mode==='river')rate(up);
+   rates[method]=value;
+   if(method==='boat')rates.up=up;
+   if(!['boat','ship'].includes(method))land=method
+  }
+  function record(name=title){
+   check(journey.valid,'Resolve unavailable stops before saving.');
+   return {schema:1,world:world.id,version:world.version,era,title:String(name).trim().slice(0,100),stops:copy(entries)}
+  }
+  function load(data){
+   const r=typeof data==='string'?JSON.parse(data):data;
+   check(r?.schema===1&&r.world===world.id&&r.version===world.version&&Array.isArray(r.stops),'Incompatible journey.');
+   checkEra(r.era);
+   const list=r.stops.map((s,i)=>{
+    check(s&&typeof s==='object','Invalid stop.');
+    const entry=s.id?{id:s.id}:{point:s.point,reach:s.reach};
+    if(i){
+     Object.assign(entry,{mode:s.mode,method:s.method,rate:s.rate});
+     if(s.mode==='river')entry.up=s.up;
+     if(s.mode==='draw')entry.path=s.path
+    }
+    return copy(entry)
+   });
+   const next=compute(list,r.era);
+   const changed=era!==r.era;
+   era=r.era;entries=list;journey=next;title=String(r.title||'').slice(0,100);
+   if(changed)options.onEra?.(era);
+   emit();return true
+  }
+  function storage(){return options.storage||globalThis.localStorage}
+  function library(){
+   const value=JSON.parse(storage().getItem(storageKey)||'[]');
+   check(Array.isArray(value)&&value.every(r=>typeof r?.title==='string'),'Invalid local journey library.');return value
+  }
+  function save(name,replace=false){
+   const r=record(name);check(r.title&&entries.length>1,'Name a journey with at least two stops.');
+   const list=library(),i=list.findIndex(q=>q.title===r.title);
+   check(i<0||replace,'Choose a new journey name.');
+   if(i<0)list.push(r);else list[i]=r;
+   storage().setItem(storageKey,JSON.stringify(list));title=r.title;emit();return true
+  }
+  function open(name){return load(library().find(q=>q.title===name))}
+  return {add,draw,setMode,setEra,setPace,record,load,save,open,choices,
+   saved:()=>library().map(r=>r.title),get modes(){return modes.slice()},get pace(){return settings()},
+   get defaults(){return {...rates}},get trip(){return trip()},get mode(){return mode},
+   undo(){if(entries.length){entries.pop();refresh()}},
+   clear(){title='';commit([])}
+  }
+ }
+ function describe(leg){
+  return leg.sections.map(s=>s.name+(s.upstream===undefined?'':s.upstream?' ↑':' ↓')+' '+amount(s.distance,leg.unit)).join(' → ')
+ }
+ function text(trip){
+  return [trip.title||'Journey',trip.era,summary(trip),'',...trip.stops.flatMap((s,i)=>{
+   const l=trip.legs[i-1];
+   return [String(i+1)+'. '+s.name,...(l?['   '+names[l.mode]+' · '+summary(l),
+    ...(l.days===null?[]:['   '+paceNames[l.method]+' · '+l.rate+(l.up?' down / '+l.up+' up':'')+' '+l.unit+'/day']),
+    '   '+describe(l),'   '+l.note]:[])]
+  })].join('\n')
+ }
+ // A standalone printable itinerary sketch in the world's own XY space. No
+ // geographic projection or third-party artwork is assumed by this export.
+ function svg(trip){
+  check(trip.valid&&trip.legs.length,'Add a route first.');
+  const escape=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const lines=trip.legs.flatMap(l=>l.lines),all=[...trip.stops.map(s=>s.point),...lines.flat()];
+  let x=Infinity,y=Infinity,r=-Infinity,b=-Infinity;
+  for(const [a,d] of all){x=Math.min(x,a);y=Math.min(y,d);r=Math.max(r,a);b=Math.max(b,d)}
+  const k=Math.min(700/Math.max(1,r-x),450/Math.max(1,b-y));
+  const xy=p=>[(380+(p[0]-(r+x)/2)*k).toFixed(2),(290+(p[1]-(b+y)/2)*k).toFixed(2)];
+  const height=575+trip.stops.length*26;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="'+height+'" viewBox="0 0 760 '+height+'" font-family="serif" fill="#112c32">'+
+   '<title>'+escape(trip.title||'Journey')+'</title><rect width="100%" height="100%" fill="white"/>'+
+   '<text x="30" y="34" font-size="21">'+escape([trip.title||'Journey',trip.era,summary(trip)].filter(Boolean).join(' · '))+'</text>'+
+   lines.map(line=>'<polyline points="'+line.map(p=>xy(p).join(',')).join(' ')+'" fill="none" stroke="#286669" stroke-width="3"/>').join('')+
+   trip.stops.map((s,i)=>{
+    const [u,v]=xy(s.point),leg=trip.legs[i-1];
+    return '<circle cx="'+u+'" cy="'+v+'" r="11"/><text x="'+u+'" y="'+(+v+5)+'" text-anchor="middle" fill="white">'+(i+1)+'</text>'+
+     '<text x="30" y="'+(555+i*26)+'">'+escape((i+1)+'. '+s.name+(leg?' · '+names[leg.mode]+' · '+summary(leg):''))+'</text>'
+   }).join('')+'</svg>'
+ }
+
+ function mount(container,world,options={}){
+  const root=document.createElement('section');root.className='at-travel';
+  root.setAttribute('aria-label','Journey planner');
+  root.innerHTML=`
+  <div class="at-row"><label>Next leg<select data-key="mode"></select></label>
+   <label data-key="methodRow">Travel by<select data-key="method"></select></label></div>
+  <div class="at-row" data-key="pace"><label><span data-key="rateLabel"></span><input type="number" step="any" min="0.01" data-key="rate"></label>
+   <label data-key="upRow">Upriver mi/day<input type="number" step="any" min="0.01" data-key="up"></label></div>
+  <p data-key="hint"></p>
+  <div class="at-row"><label><span data-key="stopLabel"></span><select data-key="stop"></select></label><button data-key="add">Add</button></div>
+  <p data-key="notice" role="status"></p><output data-key="total"></output>
+  <ol data-key="list"></ol>
+  <div class="at-row"><button data-key="undo">Undo</button><button data-key="clear">Clear</button><button data-key="fit">Fit route</button></div>
+  <details><summary>Save, open or export</summary>
+   <label>Journey name<input data-key="name" maxlength="100"></label>
+   <div class="at-row"><button data-key="save">Save on this device</button></div>
+   <div class="at-row"><label>Saved journeys<select data-key="saved"></select></label><button data-key="open">Open</button></div>
+   <label>Import journey<input type="file" accept=".json,application/json" data-key="import"></label>
+   <div class="at-row"><button data-key="txt">Text</button><button data-key="json">JSON</button><button data-key="svg">SVG</button><button data-key="print">Print</button></div>
+  </details>`;
+  for(const button of root.querySelectorAll('button'))button.type='button';
+  const el=Object.fromEntries([...root.querySelectorAll('[data-key]')].map(e=>[e.dataset.key,e]));
+  const api=create(world,{...options,onChange:trip=>{render();options.onChange?.(trip)},onMode:mode=>{controls();options.onMode?.(mode)}});
+  container.replaceChildren(root);
+  function tryAction(fn){
+   el.notice.textContent='';
+   try{return fn()}catch(err){el.notice.textContent=err.message;return false}
+  }
+  function choices(){
+   const items=api.choices(),names=new Set(),dupes=new Set();
+   for(const p of items){if(names.has(p.name))dupes.add(p.name);names.add(p.name)}
+   el.stop.replaceChildren(new Option('Choose a stop…',''),...items.map(p=>new Option(p.name+(dupes.has(p.name)?' · '+p.id:''),p.id)));
+   el.add.disabled=true
+  }
+  function controls(){
+   const {mode,method,rate,up}=api.pace,unscaled=api.trip.days===null;
+   el.mode.value=mode;
+   el.method.replaceChildren(...methods(mode).map(m=>new Option(paceNames[m],m)));
+   el.method.value=method;
+   el.methodRow.hidden=unscaled||methods(mode).length<2;
+   el.rateLabel.textContent=mode==='river'?'Downriver mi/day':'Miles per day';
+   el.rate.value=rate;el.up.value=up||'';el.upRow.hidden=mode!=='river';el.pace.hidden=unscaled;
+   el.hint.textContent=({direct:'Choose stops or tap the map. Straight lines ignore terrain.',
+    draw:'Trace a path on the map. Each stroke continues from the last stop.',
+    sea:'Choose two ports with a plotted sailing path.',river:'Choose river stops or tap a marked reach.',
+    road:'Choose road stops or tap a mapped road.'})[mode]+(unscaled?' No calibrated scale. Distances use map units.':world.travelNote?' '+world.travelNote:'');
+   choices()
+  }
+  function render(){
+   const t=api.trip;
+   el.total.textContent=t.valid&&t.stops.length?summary(t):'';
+   el.stopLabel.textContent=t.stops.length?'Next stop':'Start';
+   el.list.replaceChildren(...t.stops.map((p,i)=>{
+    const li=document.createElement('li'),leg=t.legs[i-1];li.textContent=p.name;
+    if(leg){
+     const details=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('p');
+     head.textContent=names[leg.mode]+' · '+summary(leg);
+     const pace=leg.days===null||leg.local?'':paceNames[leg.method]+' · '+leg.rate+(leg.up?' down / '+leg.up+' up':'')+' mi/day';
+     body.textContent=[describe(leg),pace,leg.note].filter(Boolean).join('. ');
+     details.append(head,body);li.append(details)
+    }
+    return li
+   }));
+   if(!t.valid)el.notice.textContent=t.error+' Change the date, undo or clear.';
+   el.undo.disabled=el.clear.disabled=el.fit.disabled=!t.stops.length;
+   for(const k of ['save','txt','json','svg','print'])el[k].disabled=!t.legs.length||!t.valid;
+   choices()
+  }
+  function library(){
+   const titles=api.saved();
+   el.saved.replaceChildren(...titles.map(t=>new Option(t,t)));
+   if(titles.includes(api.trip.title))el.saved.value=api.trip.title;
+   el.open.disabled=!titles.length
+  }
+  function prepare(){if(api.trip.days!==null)api.setPace(el.method.value,el.rate.valueAsNumber,el.up.valueAsNumber)}
+  // Capture the engine methods before decorating the mounted API.
+  const {add:addStop,draw:addStroke}=api;
+  const add=(...args)=>tryAction(()=>{prepare();return addStop(...args)});
+  const draw=points=>tryAction(()=>{prepare();return addStroke(points)});
+  el.mode.replaceChildren(...api.modes.map(m=>new Option(names[m],m)));
+  el.mode.onchange=()=>tryAction(()=>api.setMode(el.mode.value));
+  el.method.onchange=()=>{el.rate.value=api.defaults[el.method.value];tryAction(prepare)};
+  el.rate.onchange=el.up.onchange=()=>tryAction(prepare);
+  el.stop.onchange=()=>{el.add.disabled=!el.stop.value};
+  el.add.onclick=()=>{if(add(el.stop.value))options.onFit?.(api.trip)};
+  el.undo.onclick=()=>tryAction(api.undo);el.clear.onclick=()=>tryAction(()=>{api.clear();el.name.value=''});
+  el.fit.hidden=!options.onFit;el.fit.onclick=()=>options.onFit(api.trip);
+  el.print.hidden=!options.onPrint;el.print.onclick=()=>options.onPrint({...api.trip,title:el.name.value.trim()});
+  el.save.onclick=()=>tryAction(()=>{api.save(el.name.value);library();el.notice.textContent='Saved on this device.'});
+  el.open.onclick=()=>tryAction(()=>{api.open(el.saved.value);el.name.value=api.trip.title;options.onFit?.(api.trip)});
+  el.import.onchange=async()=>{
+   const file=el.import.files?.[0];if(!file)return;
+   try{
+    if(file.size>5000000)throw Error('Choose a journey file under 5 MB.');
+    const raw=await file.text();
+    tryAction(()=>{api.load(raw);el.name.value=api.trip.title;options.onFit?.(api.trip)})
+   }catch(e){el.notice.textContent=e.message}
+   finally{el.import.value=''}
+  };
+  function download(ext,type,body){
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type}));
+   a.href=url;a.download='journey.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
+  }
+  const exportTrip=()=>({...api.trip,title:el.name.value.trim()});
+  el.txt.onclick=()=>download('txt','text/plain',text(exportTrip()));
+  el.json.onclick=()=>download('json','application/json',JSON.stringify(api.record(el.name.value),null,2));
+  el.svg.onclick=()=>download('svg','image/svg+xml',svg(exportTrip()));
+  render();controls();tryAction(library);
+  return Object.assign(api,{add,draw,destroy:()=>root.remove()})
+ }
+ return Object.freeze({create,mount,text,svg})
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AtlasTravel;
+else globalThis.AtlasTravel=AtlasTravel;

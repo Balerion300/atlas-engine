@@ -28,3 +28,9 @@ const icons={
  'Survey marks':{port:['M-12-18H12V-6H-12Z','M-4-18L0-27 4-18Z'],tower:['M0-26L12-6H-12Z','M0-18L4-10H-4Z'],fort:['M-12-28H12V-6H-12Z','M-6-22H6V-12H-6Z'],village:['M0-26L10-16 0-6-10-16Z','M0-20L4-16 0-12-4-16Z']},
  'Plain dots':Object.fromEntries(Object.keys(atlasStyle.defaults).map(kind=>[kind,['','']]))
 };
+// The standalone study reads the variables above directly. The reader build
+// reuses the same symbols and colour swatches without changing the saved pack.
+if(typeof module!=='undefined'&&module.exports)Object.defineProperties(atlasStyle,{
+ colours:{value:Object.fromEntries(colourKeys.map((k,i)=>[k,palettes['Sea glass'][i]]))},
+ illustrations:{value:icons.Illustrated}
+});

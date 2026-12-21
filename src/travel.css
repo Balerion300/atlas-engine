@@ -1,0 +1,57 @@
+/* Embeddable narrow drawer. The host owns the frame and title. */
+.at-travel {
+  --at-ink: #112c32;
+  --at-paper: #f8efd9;
+  --at-gold: #e7c288;
+  --at-line: #b7c8b23b;
+  color: var(--at-paper);
+  background: var(--at-ink);
+  color-scheme: dark;
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  font: normal 15px/1.35 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.at-travel *, .at-travel *::before {box-sizing: border-box}
+.at-travel [hidden], .at-travel :is(output,ol,p):empty {display: none}
+.at-travel .at-row {display:flex;align-items:end;gap:7px;min-width:0}
+.at-travel label {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  color: var(--at-gold);
+  font: 600 12px/1.35 system-ui,sans-serif;
+}
+.at-travel :is(button,input,select) {
+  color: var(--at-paper);
+  font: 15px Georgia, serif;
+  background: #1b3d42;
+  border: 1px solid #728782;
+  border-radius: 5px;
+  padding: 5px 7px;
+  min-width: 0;
+  min-height: 38px;
+}
+.at-travel :is(input,select) {width:100%;text-overflow:ellipsis}
+.at-travel input {background:var(--at-paper);color:var(--at-ink)}
+.at-travel button {flex:1;cursor:pointer}
+.at-travel button[data-key=add] {flex:none;min-width:56px}
+.at-travel :is(button[data-key=add],button:hover):enabled {background:var(--at-gold);border-color:var(--at-gold);color:var(--at-ink)}
+.at-travel :is(input,button,select,summary):focus-visible {outline:2px solid var(--at-paper);outline-offset:2px}
+.at-travel button:disabled {opacity:.55;cursor:default}
+.at-travel p {margin:0;color:#d9e3d8;font:14px/1.4 Georgia,serif}
+.at-travel p[role=status] {color:#ffd4aa}
+.at-travel output {font-size:20px;color:var(--at-paper);font-variant-numeric:tabular-nums}
+.at-travel ol {padding:0 0 0 23px;margin:0}
+.at-travel li {border-top:1px solid var(--at-line);padding:7px 0}
+.at-travel li::marker {color:var(--at-gold);font:600 12px system-ui}
+.at-travel summary {padding:5px 0;color:var(--at-gold);cursor:pointer}
+.at-travel li summary {font-size:14px}
+.at-travel > details {border-top:1px solid var(--at-line);padding-top:6px;min-width:0}
+.at-travel > details > :is(label,.at-row) {margin-top:10px}
+@media(pointer:coarse) {
+  .at-travel :is(input,select) {font-size:16px}
+  .at-travel :is(input,select,button) {min-height:44px}
+}

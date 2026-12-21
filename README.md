@@ -1,24 +1,53 @@
 # Atlas Engine
 
-This is a private development snapshot of a cartography toolkit. Its first two modules handle routes and the relationship between places and illustrations. The included world, **The Glass Coast**, is fictional and self-contained.
+Build a local, zoomable atlas from independent geography and illustration packs. The engine includes a static reader, a journey planner, an editor export and an optional tile baker. Glass Coast is an invented example. Its four places are enough to test every travel mode.
 
-Open [the example](examples/glass-coast/index.html) directly in a modern browser. Choose Saltbell, change the town symbols, try a different relief style, then export and import the style. The route stays at 172.7 miles because the geometry belongs to the world.
+## Run the example
 
-Run `node --test tests/engine.test.cjs` with Node 20 or newer. No packages or network access are required.
+Use Node 20 or newer. From this directory run
 
-## Modules
+```sh
+node examples/glass-coast/build.cjs
+node --test tests/*.test.cjs
+```
 
-* [src/packs.js](src/packs.js) joins a world and an art pack by stable place IDs and date. It checks version compatibility, unique IDs, availability and scale. The result exposes `ids`, `resolve(placeId, era)` and `miles(mapUnits)`.
-* [src/roads.js](src/roads.js) projects stops onto polylines, connects reviewed junctions, finds shortest paths and retains every bend for drawing. A crossing only allows a transfer when listed in the road rules.
+Open `examples/glass-coast/dist/index.html` in a browser. Try a road journey between Reedhaven and Saltbell, then return by sea. Try the river in both directions. Open the separate [style study](examples/glass-coast/index.html) to swap the illustrations or import a palette. The same road measures 172.7 miles with each style.
 
-## Building another atlas
+No server or browser dependency installation is required. The optional [tile baker](src/baking.md) uses Sharp. Its pixel tests skip when that package is unavailable.
 
-1. Give [the world](examples/glass-coast/world.js) a unique ID and version. Supply a scale, dates, places and roads in one coordinate system. Named road stops currently use distinct display names. Keep stable place IDs across revisions. An optional `available` array limits a place to specific eras.
-2. Give [the artwork](examples/glass-coast/style.js) its own ID and version. Declare the supported world ID and exact version. Use `defaults` for each kind and `byPlace` for exceptions, e.g. `{"saltbell":{"survey":"village","late":"city"}}`. The resolver checks the requested date, then the wildcard, then the kind, and finally uses a dot. The example's separate downloadable palette and path file changes only appearance.
-3. Keep each world's source notes, geography and art in its own project. Resolve the world and art together when preparing each edition. Include a credit and distribution record before sharing a pack.
+## Build a catalog
 
-The demo illustrates the API. Full reader controls, historical comparisons, tile baking and sea and river routing are still application-specific. Future work can move these behind interfaces as a second geography needs them.
+```js
+const build = require('./src/build.cjs');
+const glass = require('./examples/glass-coast/build.cjs')();
+build({ outDir: './reader', title: 'Field Atlas', maps: [glass] });
+```
 
-## Distribution
+Give each map a separate ID. A volume supplies a **world** and **art**. The [example adapter](examples/glass-coast/build.cjs) creates both. The compiler writes a shared engine directory and one script per pack. Only the chosen volume loads in full. Set `catalogSearch: false` on a volume or entry to leave its names out of the other volumes’ search results. The output folder is for builds. The compiler replaces known files there and leaves unrelated media alone. Always prepare a fresh folder for distribution and inspect its contents.
 
-Private development only. No public licence has been selected. Keep all other worlds, original drawing generators, proprietary source libraries and generated releases out of this history.
+Use the query string to open a particular view, such as `?map=glass-coast&place=reedhaven`. The reader also supports `region`, `era`, `v=x,y,zoom` and `present=1`. Copy view includes selected entries and layer settings. A local file link requires the same files at the same path. Journeys have their own import and export.
+
+### Coordinates and evidence
+
+* The [pack resolver](src/packs.js) checks schema 1, stable keys, exact versions, valid dates, finite planar coordinates, a positive miles-per-unit scale and layer order. An explicit `null` scale enables map units without travel times.
+* A world has `name`, `bounds: [left,top,width,height]`, `eras`, `defaultEra`, `places` and optional `views`, `labels`, `notes` and `layers`. East is right and south is down. Every location uses a stable ID. A place can restrict its `available` eras and supply partial fields in `dates[era]`.
+* Entries can carry descriptions, confidence, aliases, evidence links as pairs of text and URL, relationships, and historical views. Give unlocated notes `unplaced: true` without coordinates. Use `historyWarning` for sensitive comparisons. Include only content intended for the reader. A hidden layer remains downloadable.
+* One volume can have many rectangular views. Use `highlights` with four pairs of view ID and place ID to put illustrated shortcuts in the empty margins of a whole-map view.
+
+### Drawing and editing
+
+An art pack declares the exact `world` and `worldVersion`. Assign symbols by kind in `defaults`, override by ID in `byPlace` and optionally by era. Each entry resolves its current date, then the wildcard, kind and plain pin. Place shields in `shields[id][era]`. Icons may supply a higher-detail `{symbol,zoom,size}` in `detail`.
+
+The [renderer](src/renderer.js) handles tiles with adjacent-level lookahead, ordered paths, symbols, text collisions and pointer picking. The reader supports keyboard travel around the map and touch gestures. A graphic layer consists of a stable ID and features made from point arrays, SVG path data or circles. Per-layer styles can be overridden in `art.layerStyles`. Use `art.layers` for ornament and `art.layerOrder` to interleave it with geography. Reordering cannot silently discard a registered layer.
+
+The [editor exporter](src/svg.md) creates named Inkscape layers and live text. Pass vector originals to embed self-contained artwork. Use `region: viewId` to frame a regional page, keeping the original coordinate system and filtering objects outside it. Crossing paths retain their full geometry beyond the page.
+
+### Journeys
+
+[Roads](src/roads.js) allow transfers only at registered junctions. The [planner](src/travel.js) accepts stable site IDs in the road rules, a sea graph of ports, ordered paths and nodes, and rivers made of downstream reaches joined at known confluences. Use the example for the exact data shapes. Modes appear only when their data is present.
+
+A new leg retains its own travel method and daily rate. The default rates are illustrative and can be overridden in `travelRates`. Missing approaches are identified separately. Saved journeys and JSON imports are tied to the world version. Import recalculates geometry and rejects unavailable stops. Text, SVG and print exports use the same measured legs.
+
+## Distribution boundary
+
+This repository is private. No public license has been selected. Keep independent worlds, third-party reference files, commissioned media and deployment outputs in their own projects. Pack JavaScript and vector sources are trusted build inputs. Load only material reviewed by the publisher. For an untrusted exchange format use a validated data importer, such as the restricted palette importer in the style study.

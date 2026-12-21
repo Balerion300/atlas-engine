@@ -34,7 +34,8 @@ function makeRoadNetwork(roads,config,places){
    const pin=places.find(q=>q.name===name&&!q.outline);
    if(!pin)throw new Error('Missing road reference '+name);
    const projection=project(pin,road);
-   if(projection.offset>14)throw new Error('Review road reference '+name+' on '+road);
+   const limit=config.approachLimits?.[road]?.[name]??config.maxApproach??14;
+   if(!Number.isFinite(limit)||limit<0||projection.offset>limit)throw new Error('Review road reference '+name+' on '+road);
    if(!sites.has(name))sites.set(name,{name,pin:{x:pin.x,y:pin.y},access:[]});
    sites.get(name).access.push(projection)
   }
