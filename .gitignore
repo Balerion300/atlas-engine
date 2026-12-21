@@ -1,0 +1,16 @@
+# Only the engine and the fictional starter belong here.
+/*
+!/.gitignore
+!/README.md
+!/src/
+!/tests/
+!/examples/
+/examples/*
+!/examples/glass-coast/
+**/node_modules/
+*.webp
+*.png
+*.jpg
+*.svg
+*.zip
+*.env
