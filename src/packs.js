@@ -18,6 +18,7 @@ function combinePacks(world,art){
   if(!p||!key(p.id)||byId.has(p.id)||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
      typeof p.name!=='string'||!p.name.trim()||typeof p.kind!=='string'||!p.kind)bad('Invalid or duplicate place '+p?.id);
   if(p.available&&(!Array.isArray(p.available)||p.available.some(e=>!eras.has(e))))bad('Unknown era for '+p.id);
+  if(p.measurePoint&&(!Array.isArray(p.measurePoint)||p.measurePoint.length!==2||!p.measurePoint.every(Number.isFinite)))bad('Invalid measure point for '+p.id);
   byId.set(p.id,Object.freeze({...p,available:Object.freeze([...(p.available||eras)])}))
  }
  const defaults=new Map(Object.entries(art.defaults||{})),overrides=new Map();

@@ -36,10 +36,25 @@ function maps(){
  for(const v of catalog.maps)$('volume').add(new Option(v.name,v.id));
  $('volumeLabel').hidden=catalog.maps.length<=1;
  $('volume').value=current.id;
- $('volume').onchange=()=>{location.search='?map='+encodeURIComponent($('volume').value)}
 }
 function open(world,art){
  const adapter=combinePacks(world,art);
+ // Only explicit volume switches resume a draft. Copied links and a fresh
+ // visit always open the requested view without importing someone else's trip.
+ const sessionKey=id=>'atlas.view.v1.'+location.pathname+'.'+id;
+ let saved;
+ if(query.get('resume')==='1'){
+  try{
+   const state=JSON.parse(sessionStorage.getItem(sessionKey(current.id)));
+   if(state?.version===world.version){
+    saved=state;
+    for(const [key,value] of new URLSearchParams(state.view)){
+     if((key==='place'||key==='v')&&query.has('place'))continue;
+     if(!query.has(key))query.set(key,value)
+    }
+   }
+  }catch{}
+ }
  let era=world.eras.includes(query.get('era'))?query.get('era'):world.defaultEra;
  let renderer,planner,active='',selected=null,scene,index,trip,connections=false,theme=art.theme||{},visible={};
  const flagKeys=['showIcons','showLabels','showPins','showShields','autoIcons'];
@@ -51,11 +66,28 @@ function open(world,art){
  const fields=adapter.layers,groups=world.groups||[];
  for(const g of [...fields,...groups])visible[g.id]=extra.has(g.id)||(!hidden.has(g.id)&&g.visible!==false);
  const onMap=(p)=>!p.layer||visible[p.layer]!==false;
+ function navigate(target){
+  const next=new URL(target,location.href);
+  if(next.pathname===location.pathname&&next.origin===location.origin&&catalog.maps.some(m=>m.id===next.searchParams.get('map'))){
+   try{
+    const state={version:world.version,view:new URL(url()).search,travel:active==='travel',draft:planner.draft()};
+    sessionStorage.setItem(sessionKey(current.id),JSON.stringify(state));
+    next.searchParams.set('resume','1')
+   }catch{
+    if(planner.trip.stops.length&&!confirm('This journey cannot be kept when switching maps. Leave without keeping this draft?')){
+     $('volume').value=current.id;return
+    }
+   }
+  }
+  location.href=next.href
+ }
+ $('volume').onchange=()=>navigate('?map='+encodeURIComponent($('volume').value));
  function prepare(){
   const sites=[];
   for(const id of adapter.ids){
    const q=adapter.resolve(id,era);if(!q)continue;
    const p={...q,...q.dates?.[era]};
+   p.aliases=[...new Set([...(p.aliases||[]),q.name,...Object.values(q.dates||{}).map(d=>d?.name)].filter(Boolean))];
    if(art.shields?.[id])p.shield=art.shields[id][era];
    if(art.sizes?.[q.symbol])p.iconSize=art.sizes[q.symbol];
    if(art.sizes?.[id])p.iconSize=art.sizes[id];
@@ -96,20 +128,33 @@ function open(world,art){
   for(const [a,b] of points){x=Math.min(x,a);y=Math.min(y,b);x2=Math.max(x2,a);y2=Math.max(y2,b)}
   return [x,y,Math.max(1,x2-x),Math.max(1,y2-y)]
  }
+ // Leave the drawer, zoom controls and scale outside the fitted content.
+ // Use layout offsets so the drawer's entrance animation does not move it.
+ const frameMinZoom=.15;
+ function windowBox(v){
+  const drawer=$('drawer'),bottom=compact(),busy=!drawer.hidden;
+  const left=busy&&!bottom?drawer.offsetLeft+drawer.offsetWidth+10:0;
+  const right=v.width-($('corner').offsetWidth?$('corner').offsetWidth+30:0);
+  const end=busy&&bottom?drawer.offsetTop: v.height-($('measure').offsetHeight?$('measure').offsetHeight+30:24);
+  return {left,right,end,width:right-left,x:(left+right)/2,y:end/2}
+ }
  function fit(b=world.bounds,framed=false,animate=true){
   if(!framed){renderer.fit(b,12,animate);return}
-  const v=renderer.getView(),side=compact()?0:$('drawer').offsetWidth+24,
-    bottom=compact()?$('drawer').offsetHeight+12:0;
-  const right=compact()?0:57;
-  const unit=Math.min(Math.max(100,v.width-side-right-112)/b[2],Math.max(80,v.height-bottom-100)/b[3]);
-  const zoom=Math.max(1,Math.min(theme.maxZoom||180,v.zoom*unit/v.pixelsPerUnit));
+  const v=renderer.getView(),room=windowBox(v);
+  const pad=Math.min(48,room.width*.14,room.end*.14);
+  const unit=Math.min(Math.max(1,room.width-2*pad)/b[2],Math.max(1,room.end-2*pad)/b[3]);
+  const zoom=Math.max(frameMinZoom,Math.min(theme.maxZoom||180,v.zoom*unit/v.pixelsPerUnit));
   const k=v.pixelsPerUnit*zoom/v.zoom;
-  renderer.setView({x:b[0]+b[2]/2-(side-right)/2/k,y:b[1]+b[3]/2+bottom/2/k,zoom},animate)
+  renderer.setView({x:b[0]+b[2]/2+(v.width/2-room.x)/k,y:b[1]+b[3]/2+(v.height/2-room.y)/k,zoom},animate)
  }
  function center(p,target,animate=true){
-  const v=renderer.getView(),k=v.pixelsPerUnit*target/v.zoom;
-  const side=compact()?0:$('drawer').offsetWidth+24,bottom=compact()?$('drawer').offsetHeight+15:0;
-  renderer.setView({x:p.x-side/(2*k),y:p.y+bottom/(2*k)-18/k,zoom:target},animate)
+  const v=renderer.getView(),k=v.pixelsPerUnit*target/v.zoom,room=windowBox(v);
+  renderer.setView({x:p.x+(v.width/2-room.x)/k,y:p.y+(v.height/2-room.y-Math.min(18,room.end*.1))/k,zoom:target},animate)
+ }
+ function reveal(p){
+  if(selected!==p.id||p.unplaced||!Number.isFinite(p.x))return;
+  const v=renderer.getView(),room=windowBox(v),pos=renderer.worldToScreen(p.x,p.y);
+  if(pos.x<room.left+14||pos.x>room.right-14||pos.y<14||pos.y>room.end-14)center(p,v.zoom,false)
  }
  function stepView(region){
   $('region').value=region||'';
@@ -118,16 +163,17 @@ function open(world,art){
   fit(b||world.bounds,active==='travel'&&!!b)
  }
  function changeEra(y,fromTrip=false){
+  const unavailable=index.get(selected)?.alternate;
   era=y;$('era').value=era;prepare();
   if(!fromTrip)planner.setEra(era);
   renderer.setScene(scene);renderer.setLayers(visible);
-  if(selected&&index.has(selected))inspect(selected,false);
+  if(selected&&index.has(selected))inspect(selected,!!unavailable);
   else if(active==='place'){display('');flash('This place is unavailable at the selected date.')}
   if($('search').value)find()
  }
  function renderTrip(t){
   trip=t;
-  if(!t){renderer.setRoute([]);return}
+  if(!t?.valid){renderer.setRoute([]);return}
   const colors={sea:'#0e527c',road:'#b62b1d',river:'#632e9c',direct:'#8b382c',draw:'#aa2d26'};
   const lines=t.legs.flatMap(leg=>leg.lines.map(points=>({points,color:colors[leg.mode],width:3,dash:leg.mode==='direct'?[6,3]:[]})));
   renderer.setRoute(lines)
@@ -154,7 +200,10 @@ function open(world,art){
   for(let i=0;i<2;i++){
    const box=append(picker,'section'),select=append(box,'select');
    select.setAttribute('aria-label',i?'Second period':'First period');
-   for(const period of p.history)select.add(new Option(period.date,period.id));
+   for(const period of p.history){
+    const repeated=p.history.some(q=>q!==period&&q.date===period.date);
+    select.add(new Option(repeated?period.date+' · '+(period.phase||period.title||period.id):period.date,period.id))
+   }
    const img=append(box,'img'),title=append(box,'h3'),note=append(box,'p'),sources=append(box,'div');
    select.selectedIndex=i?p.history.length-1:0;
    select.onchange=()=>{
@@ -175,10 +224,12 @@ function open(world,art){
   if(shield){const im=append(box,'img',null,'shield');im.src=shield;im.alt=p.holder||'Heraldry'}
   append(box,'h2',p.name);
   append(box,'p',[p.kind,p.region,dates[era]].filter(Boolean).join(' · '),'meta');
-  if(icon&&p.symbol!=='dot'&&p.preview!==false){const im=append(box,'img',null,'artwork');im.src=icon;im.alt=p.name}
+  if(icon&&p.symbol!=='dot'&&p.preview!==false){
+   const im=append(box,'img',null,'artwork');if(!move)im.onload=()=>reveal(p);im.src=icon;im.alt=p.name
+  }
   if(p.holder)append(box,'h3',p.holder);
   for(const text of [p.description,p.note,p.status])if(text)append(box,'p',text);
-  if(p.alternate)button(box,'View in '+(dates[p.alternate]||p.alternate),()=>{changeEra(p.alternate);inspect(id)},true);
+  if(p.alternate)button(box,'View in '+(dates[p.alternate]||p.alternate),()=>changeEra(p.alternate),true);
   if(p.related?.some(([,ref])=>index.has(ref))){
    const more=append(box,'details');append(more,'summary','Local places');
    for(const [name,ref] of p.related)if(index.has(ref))button(more,name,()=>inspect(ref))
@@ -189,13 +240,18 @@ function open(world,art){
   }
   if(p.relations?.length){
    const list=append(box,'details');append(list,'summary','Allegiances');
-   const members=p.relations.map(([,dest])=>index.get(dest)).filter(q=>q&&Number.isFinite(q.x)&&q.id!==id);
+   const origin=index.get(p.relationOrigin)||p;
+   if(origin!==p){
+    append(list,'p','House connections from '+origin.name+'.','note');
+    button(list,'View '+origin.name,()=>inspect(origin.id))
+   }
+   const members=p.relations.map(([,dest])=>index.get(dest)).filter(q=>q&&Number.isFinite(q.x)&&q.id!==origin.id);
    if(members.length){
     const show=button(list,'Show links on map',()=>{
      connections=!connections;
      show.textContent=connections?'Hide links':'Show links on map';
      if(!connections){renderTrip(trip);return}
-     const pts=members.map(q=>[q.x,q.y]),start=[p.x,p.y];
+     const pts=members.map(q=>[q.x,q.y]),start=[origin.x,origin.y];
      renderer.setRoute(pts.map(end=>({points:[start,end],color:'#69255d',dash:[4,5],width:2.5})));
      fit(boundsOf([start,...pts]),true);
      flash('Dashed lines show allegiances between mapped seats.')
@@ -204,7 +260,7 @@ function open(world,art){
    for(const [text,dest] of p.relations)if(index.has(dest))button(list,text,()=>inspect(dest));else append(list,'p',text)
   }
   if(p.confidence)append(box,'p',p.confidence,'note');
-  if(p.target)button(box,p.target.title,()=>{location.href=p.target.link},true);
+  if(p.target)button(box,p.target.title,()=>navigate(p.target.link),true);
   if(scene.places.some(q=>q.id===id)&&p.route!==false)button(box,'Add to journey',()=>{
    display('travel');if(planner.add(id))frameTrip(planner.trip)
   });
@@ -212,7 +268,9 @@ function open(world,art){
   if(world.evidence&&!links.length)link(box,'Sources and methods',world.evidence);
   button(box,'Copy view link',share);
   display('place');
+  if(!move)reveal(p);
   if(move&&!p.unplaced){
+   $('region').value='';
    if(p.bounds)fit(p.bounds,true);
    else if(Number.isFinite(p.x)){
     const v=renderer.getView();
@@ -237,7 +295,7 @@ function open(world,art){
   $('unit').textContent=(world.approximate?'≈ ':'')+Number(size.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:4})+(world.milesPerUnit?' mi':' units');
  }
  function drawStops(ctx,v,screen){
-  if(!trip||connections)return;
+  if(!trip?.valid||connections)return;
   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
   let i=0;
   for(const s of trip.stops){
@@ -288,7 +346,7 @@ function open(world,art){
    if(m.id===current.id)continue;
    for(const [id,name,kind,aliases] of m.search||[]){
     const names=[name,...aliases].map(fold);
-    const score=names[0]===key?0.25:names.includes(key)?1.25:names.some(n=>n.startsWith(key))?2.25:names.some(n=>n.includes(key))?3.25:4;
+    const score=names[0]===key?1.1:names.includes(key)?1.25:names.some(n=>n.startsWith(key))?2.25:names.some(n=>n.includes(key))?3.25:4;
     if(score<4)rows.push({p:{name,id,kind},score,m})
    }
   }
@@ -298,7 +356,7 @@ function open(world,art){
    append(row,'small',m?m.name+' ↗':p.alternate?'Other date':p.unplaced?'Notes only':p.kind||'Map');
    row.onclick=()=>{
     resetSearch();
-    if(m){location.search='?map='+encodeURIComponent(m.id)+'&place='+encodeURIComponent(p.id);return}
+    if(m){navigate('?map='+encodeURIComponent(m.id)+'&place='+encodeURIComponent(p.id));return}
     inspect(p.id)
    }
   }
@@ -327,7 +385,7 @@ function open(world,art){
   }
  }
  function printMap(t){
-  $('printDetail').textContent=world.name+' · '+(dates[era]||era)+'\n'+(t?.stops?.length?AtlasTravel.text(t)+'\n':'')+(world.imprint||'');
+  $('printDetail').textContent=world.name+' · '+(dates[era]||era)+'\n'+(t?.valid&&t.legs.length?AtlasTravel.text(t)+'\n':'')+(world.imprint||'');
   window.print()
  }
  function present(on){
@@ -390,13 +448,19 @@ function open(world,art){
   if(e.key.toLowerCase()==='p')present(!document.body.classList.contains('present'))
  });
  prepare();
- renderer=AtlasRenderer.create($('chart'),scene,{onView:updateScale,onPoint:point,onPaint:drawStops,
+ renderer=AtlasRenderer.create($('chart'),scene,{frameMinZoom,onView:updateScale,onPoint:point,onPaint:drawStops,
   onSelect:id=>{if(!document.body.classList.contains('present'))inspect(id,true)},
   onHover:id=>{$('chart').title=index.get(id)?.name||''}
  });
  renderer.setLayers(visible);
  planner=AtlasTravel.mount($('travel'),world,{era,onChange:renderTrip,onFit:frameTrip,onMode:refreshDrawing,onPrint:printMap,onEra:y=>changeEra(y,true)});
  tools();switches();display('');
+ if(saved?.draft){
+  try{
+   planner.restoreDraft(saved.draft,era);
+   if(saved.travel&&!query.has('place'))display('travel')
+  }catch{flash('The saved draft could not be restored on this map.')}
+ }
  const v=query.get('v')?.split(',').map(Number),loc=query.get('place')||location.hash.slice(1);
  if(v?.length===3&&v.every(Number.isFinite)&&v[2]>0){
   renderer.setView({x:v[0],y:v[1],zoom:v[2]});if(loc)inspect(loc,false)

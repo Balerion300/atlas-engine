@@ -330,7 +330,7 @@ function create(canvas,initialScene,options={}){
   geometryDirty=layoutDirty=true;repaint()
  }
  function constrain(){
-  zoom=clamp(zoom,1,style.maxZoom);unit=fitted()*zoom;
+  zoom=clamp(zoom,options.frameMinZoom||1,style.maxZoom);unit=fitted()*zoom;
   // A bottom drawer or side panel can leave only one edge of the canvas
   // available for a near-border port. Keep a sliver of the map in reach.
   const marginX=width*.39/unit,marginY=height*.39/unit;
@@ -366,7 +366,7 @@ function create(canvas,initialScene,options={}){
  }
  function setView(v,animate=false){
   const x=Number.isFinite(v.x)?v.x:cx,y=Number.isFinite(v.y)?v.y:cy;
-  const n=Number.isFinite(v.zoom)?clamp(v.zoom,1,style.maxZoom):zoom;
+  const n=Number.isFinite(v.zoom)?clamp(v.zoom,options.frameMinZoom||1,style.maxZoom):zoom;
   if(animate&&!reduced?.matches){
    tween={x,y,zoom:n,from:view(),time:win.performance.now(),duration:typeof animate==='number'?animate:215};
    repaint()
@@ -392,7 +392,7 @@ function create(canvas,initialScene,options={}){
  }
  function zoomAt(factor,x=width/2,y=height/2,animate=false){
   if(!Number.isFinite(factor)||factor<=0)return;
-  const a=world(x,y),n=clamp((tween?.zoom??zoom)*factor,1,style.maxZoom);
+  const a=world(x,y),start=tween?.zoom??zoom,n=clamp(start*factor,Math.min(start,1),style.maxZoom);
   setView({x:a.x-(x-width/2)/(fitted()*n),y:a.y-(y-height/2)/(fitted()*n),zoom:n},animate)
  }
  function terrain(t,area){
@@ -610,7 +610,7 @@ function create(canvas,initialScene,options={}){
   moving=true;cursor();
   const [a,b]=pointers.values();
   const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
-  const n=b&&start.span?clamp(start.zoom*dist(a,b)/start.span,1,style.maxZoom):start.zoom;
+  const n=b&&start.span?clamp(start.zoom*dist(a,b)/start.span,Math.min(1,start.zoom),style.maxZoom):start.zoom;
   setView({x:start.point.x-(x-width/2)/(fitted()*n),y:start.point.y-(y-height/2)/(fitted()*n),zoom:n})
  }
  function up(e){

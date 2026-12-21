@@ -77,3 +77,41 @@ test('text distances apply to named points alone and printable sketches escape l
  assert.doesNotMatch(svg,/<script|<image|NaN|undefined/);
  p.clear();p.draw([[0,0],[6,8]]);assert.equal(p.trip.distance,20)
 });
+test('a short transfer cannot replace through mileage or add displaced artwork to an approach',()=>{
+ const w=sample();
+ w.roadRules.local={stops:['b','e'],roads:['ridge','remote'],name:'Harbour',warning:'Local crossing excluded.'};
+ w.places.push({id:'g',name:'Far end',x:2,y:18});
+ w.roadRules.sites.remote.push('g');
+ const p=Travel.create(w,{mode:'road'});
+ for(const [a,b,miles] of [['a','e',28],['e','a',28],['a','g',40],['g','a',40]]){
+  p.clear();p.add(a);p.add(b);
+  assert.equal(p.trip.distance,miles);assert.equal(p.trip.excluded,0);
+  for(const s of [Travel.svg(p.trip),Travel.text(p.trip)]){
+   assert.doesNotMatch(s,/Local transfer/);assert.match(s,new RegExp(miles+' mi'))
+  }
+ }
+ p.clear();p.add('b');p.add('e');assert.match(Travel.text(p.trip),/Local transfer/);
+ p.clear();p.setMode('sea');w.sea.ports[0].approach='b';w.sea.paths['a|c']=[0,1,2,3];
+ p.add('a');p.add('c');assert.equal(p.trip.excluded,0)
+});
+test('large omitted approaches label all summaries and suppress a false full-trip time',()=>{
+ const w=sample();w.places[1].x=16;w.places[1].y=0;
+ const p=Travel.create(w,{mode:'road'});p.add('a');p.add('b');
+ assert.equal(p.trip.distance,12);assert.equal(p.trip.excluded,20);
+ for(const s of [Travel.svg(p.trip),Travel.text(p.trip)]){
+  assert.match(s,/Mapped portion only.*20 mi excluded/);assert.doesNotMatch(s,/\d days/)
+ }
+});
+test('bounds apply to hand-drawn interiors, imported points and raw taps before snapping',()=>{
+ const w=sample();w.bounds=[-1,-1,22,18];w.places[1].measurePoint=[3,4];
+ const p=Travel.create(w);p.add('a');p.add('b');assert.equal(p.trip.distance,10);
+ assert.deepEqual(p.trip.legs[0].lines[0],[[0,0],[6,8]]);
+ assert.throws(()=>p.add([-2,1]),/inside the map/);
+ assert.throws(()=>p.draw([[6,8],[-1,-2],[6,10]]),/inside the map/);
+ const r=p.record();r.stops[1]={point:[2,19],mode:'direct',method:'foot',rate:18};
+ assert.throws(()=>p.load(r),/inside the map/);
+ p.setMode('road');assert.throws(()=>p.add([3,-2],8),/inside the map/);
+ assert.equal(p.trip.distance,10);
+ p.clear();p.add('a');p.setMode('direct');p.add('d');p.setEra('first');
+ assert.throws(()=>Travel.text(p.trip),/unavailable/)
+});

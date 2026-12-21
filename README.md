@@ -48,6 +48,10 @@ The [editor exporter](src/svg.md) creates named Inkscape layers and live text. P
 
 A new leg retains its own travel method and daily rate. The default rates are illustrative and can be overridden in `travelRates`. Missing approaches are identified separately. Saved journeys and JSON imports are tied to the world version. Import recalculates geometry and rejects unavailable stops. Text, SVG and print exports use the same measured legs.
 
+Use `measurePoint: [x,y]` on a place when symbol spacing would distort straight-line distances. The drawn line still meets the symbol. Register true local handoffs in the road rules. If the estimated gap equals or exceeds a leg's measured length, the reader omits total travel time. A dated entry can set `relationOrigin` to a ruling seat ID when a house's network covers several holdings. Repeated comparison dates accept a distinct `phase` and otherwise display the illustration title.
+
+Explicit volume switches use session storage for the current view and valid journey draft. They ask before discarding a journey if storage is unavailable. Copied links omit drafts. A new era keeps the place's display name for that period and other dated names remain searchable.
+
 ## Distribution boundary
 
 This repository is private. No public license has been selected. Keep independent worlds, third-party reference files, commissioned media and deployment outputs in their own projects. Pack JavaScript and vector sources are trusted build inputs. Load only material reviewed by the publisher. For an untrusted exchange format use a validated data importer, such as the restricted palette importer in the style study.

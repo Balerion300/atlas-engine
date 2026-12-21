@@ -15,8 +15,13 @@ const AtlasTravel=(()=>{
  const equal=(a,b)=>gap(a,b)<1e-7;
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:n<10?2:n>=1000?0:1});
  const amount=(n,unit)=>n>0&&n<.01?'<0.01 '+unit:fmt(n)+' '+unit;
- const summary=t=>t.local||t.legs?.length&&t.legs.every(l=>l.local)?'Local transfer':
-  (t.approximate?'≈ ':'')+amount(t.distance,t.unit)+(t.days===null?'':' · '+amount(t.days,t.days===1?'day':'days'));
+ function summary(t){
+  if(t.distance===0&&(t.local||t.legs?.length&&t.legs.every(l=>l.local)))return 'Local transfer';
+  const partial=t.excluded>.01;
+  const timing=t.days===null||t.incomplete?'':' · '+amount(t.days,t.days===1?'day':'days');
+  return (t.approximate?'≈ ':'')+amount(t.distance,t.unit)+timing+
+   (partial?' · Mapped portion only · ≈ '+amount(t.excluded,t.unit)+' excluded':'')
+ }
  const byId=list=>new Map(list.map(p=>[p.id,p]));
  const copy=o=>JSON.parse(JSON.stringify(o));
  function rate(n){check(Number.isFinite(n)&&n>0,'Enter a positive daily distance.');return n}
@@ -116,6 +121,14 @@ const AtlasTravel=(()=>{
   const checkEra=e=>check(!world.eras||world.eras.includes(e),'Unknown date.');
   const available=(p,date)=>p&&!p.outline&&p.route!==false&&(!p.available||p.available.includes(date));
   const label=(p,date)=>p.dates?.[date]?.name||p.names?.[date]||p.name;
+  function onSheet(p){
+   check(valid(p),'Invalid waypoint.');
+   if(world.bounds){
+    const [x,y,w,h]=world.bounds;
+    check(p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h,'Choose a point inside the map.')
+   }
+   return p
+  }
   checkEra(era);check(modes.includes(mode),'Unknown route type.');
   function road(p){
    if(p.id&&!water.index.get(p.id)?.road)return roads.sites.get(p.id);
@@ -126,7 +139,7 @@ const AtlasTravel=(()=>{
     const p=places.get(s.id);check(available(p,date),'A stop is unavailable on this date.');
     return {id:p.id,name:label(p,date),point:point(p)}
    }
-   check(valid(s.point),'Invalid waypoint.');
+   onSheet(s.point);
    if(s.reach)check(water.locate(s)?.offset<1e-5,'Point outside the river.');
    return {point:s.point.slice(),reach:s.reach,name:water.paths.get(s.reach)?.name||'Waypoint '+(i+1)}
   }
@@ -152,24 +165,48 @@ const AtlasTravel=(()=>{
    check(Array.isArray(ids)&&ids.length,'No mapped sailing passage between these ports.');
    if((A.approach||a.id)===(B.approach||b.id))return {parts:[],local:true,notes:[...notes,'Shared anchorage. Local transfer excluded.']};
    const points=ids.map(i=>sea.nodes[i]);check(points.every(valid),'Invalid sailing path.');
-   return {parts:[{name:'Sea',points,units:length(points)}],notes}
+   // Ports with a common anchorage share its approach, even if the
+   // corresponding map symbols have been moved apart for clarity.
+   const approach=(port,s)=>places.has(port.approach)?point(places.get(port.approach)):s.point;
+   return {parts:[{name:'Sea',points,units:length(points)}],notes,start:approach(A,a),end:approach(B,b)}
   }
   function overland(a,b,date){
    const path=roads.route(road(a),road(b));check(path,'No mapped road connects these stops.');
    const parts=path.legs.map(l=>({name:l.road,points:l.points.map(point),units:l.units}));
    const notes=[];
    for(const id of path.gaps)if(id!==path.local?.name)notes.push('Transfer at '+(places.get(id)?.name||id)+' excluded.');
-   if(path.local)notes.push(path.local.warning||path.local.note);
+   let start=a.point,end=b.point;
+   if(path.local){
+    const local=path.local;
+    notes.push(local.warning||local.note);
+    // The local handoff itself is unmeasured. Use each road's own
+    // registered approach instead of counting the space between icons.
+    const sides=local.stops.map((id,i)=>{
+     const site=roads.sites.get(id);
+     return {id,pin:point(site.pin),access:point(site.access.find(q=>q.road===local.roads[i]))}
+    });
+    const endpoint=(s,pos)=>sides.find(side=>equal(side.access,pos)&&local.stops.includes(s.id))?.pin||s.point;
+    if(parts.length){
+     start=endpoint(a,parts[0].points[0]);end=endpoint(b,parts.at(-1).points.at(-1));
+     for(let i=1;i<parts.length;i++){
+      const left=sides.find(q=>equal(q.access,parts[i-1].points.at(-1)));
+      const right=sides.find(q=>equal(q.access,parts[i].points[0]));
+      if(left&&right&&left!==right)parts[i].handoff=gap(left.access,left.pin)+gap(right.access,right.pin)
+     }
+    }
+   }
    for(const hint of rules.cautions||[]){
     const [left,top,right,bottom]=hint.bounds;
     if(hint.eras.includes(date)&&parts.some(p=>p.points.some(([x,y])=>x>=left&&x<=right&&y>=top&&y<=bottom)))notes.push(hint.note)
    }
-   return {parts,notes,local:!!path.local}
+   // A through route may contain a free transfer between nearby stops.
+   // The transfer does not cancel mileage on either side of it.
+   return {parts,notes,start,end,local:!!path.local&&!parts.length}
   }
   function geometry(a,b,e,date){
    const local=a.id&&b.id&&roads.neighbours(a.id,b.id);
    if(e.mode==='draw'){
-    check(Array.isArray(e.path)&&e.path.length>=2&&e.path.every(valid)&&equal(a.point,e.path[0])&&equal(b.point,e.path.at(-1)),'Invalid drawn course.');
+    check(Array.isArray(e.path)&&e.path.length>=2&&e.path.every(onSheet)&&equal(a.point,e.path[0])&&equal(b.point,e.path.at(-1)),'Invalid drawn course.');
     return {parts:[{name:'Drawn route',points:e.path,units:length(e.path)}],notes:['Drawn path only.']}
    }
    if(e.mode==='sea')return voyage(a,b);
@@ -177,38 +214,46 @@ const AtlasTravel=(()=>{
    if(local)return {parts:[],local:true,notes:[local.distance,local.note].filter(Boolean)};
    if(e.mode==='road')return overland(a,b,date);
    const override=measured&&a.id&&b.id&&world.directDistances?.find(q=>q.stops.includes(a.id)&&q.stops.includes(b.id));
-   return {parts:[{name:'Straight line',points:[a.point,b.point],units:override?override.miles/multiplier:gap(a.point,b.point)}],
-    notes:[override?override.note:'Straight line only. Terrain, water and crossings are ignored.']}
+   // Keep the visible line attached to the selectable markers. Insets and
+   // deliberately separated symbols can carry independent measuring points.
+   const anchor=s=>places.get(s.id)?.measurePoint??s.point;
+   const A=anchor(a),B=anchor(b);
+   const notes=[override?override.note:'Straight line only. Terrain, water and crossings are ignored.'];
+   if(!override&&(A!==a.point||B!==b.point))notes.push('Distance uses the geographic position of a displaced map symbol.');
+   return {parts:[{name:'Straight line',points:[a.point,b.point],units:override?override.miles/multiplier:gap(A,B)}],notes}
   }
   function leg(a,b,e,date){
    check(modes.includes(e.mode)&&methods(e.mode).includes(e.method),'Invalid travel mode.');
    check(!a.id||a.id!==b.id,'Choose a different stop.');
    accessible(a,e.mode);accessible(b,e.mode);
-   const {parts,notes,local=false}=geometry(a,b,e,date);
-   let distance=0,days=0,excluded=0,last=a.point;
+   const {parts,notes,local=false,start=a.point,end=b.point}=geometry(a,b,e,date);
+   let distance=0,days=0,excluded=0,last=start;
    const sections=[];
    rate(e.rate);if(e.mode==='river')rate(e.up);
    for(const part of parts){
     const d=part.units*multiplier;
     const time=d/(part.upstream?e.up:e.rate);
     distance+=d;days+=time;
-    excluded+=gap(last,part.points[0])*multiplier;last=part.points.at(-1);
+    excluded+=(part.handoff??gap(last,part.points[0]))*multiplier;last=part.points.at(-1);
     const prev=sections.at(-1);
     if(prev&&prev.name===part.name&&prev.upstream===part.upstream){
      prev.distance+=d;if(measured)prev.days+=time
     }else sections.push({name:part.name,distance:d,days:measured?time:null,upstream:part.upstream})
    }
    check(Number.isFinite(distance)&&Number.isFinite(days)&&(distance>0||local),'Choose two distinct points on this route.');
-   if(parts.length)excluded+=gap(last,b.point)*multiplier;
+   if(parts.length)excluded+=gap(last,end)*multiplier;
    if(excluded>.01)notes.push('Approaches and gaps of about '+amount(excluded,unit)+' excluded.');
+   const incomplete=excluded>.01&&excluded>=distance;
+   if(incomplete)notes.push('The unmeasured gap is at least as long as the mapped route. Total travel time is unknown.');
    if(world.travelNote)notes.push(world.travelNote);
-   return {mode:e.mode,lines:parts.map(p=>p.points),unit,distance,days:measured?days:null,sections,local,approximate:!!world.approximate,
+   return {mode:e.mode,lines:parts.map(p=>p.points),unit,distance,days:measured?days:null,sections,local,excluded,incomplete,approximate:!!world.approximate,
     method:e.method,rate:e.rate,up:e.up,note:notes.filter(Boolean).join(' ')}
   }
   function compute(list,date){
    const stops=list.map((s,i)=>stop(s,date,i));
    const legs=list.slice(1).map((s,i)=>leg(stops[i],stops[i+1],s,date));
    return {valid:true,stops,legs,unit,distance:legs.reduce((n,l)=>n+l.distance,0),
+    excluded:legs.reduce((n,l)=>n+l.excluded,0),incomplete:legs.some(l=>l.incomplete),
     days:measured?legs.reduce((n,l)=>n+l.days,0):null}
   }
   let journey=compute([],era);
@@ -234,6 +279,7 @@ const AtlasTravel=(()=>{
    if(typeof value==='string')next={id:value};
    else{
     check(valid(value)&&tolerance>=0&&Number.isFinite(tolerance),'Invalid map position.');
+    onSheet(value);
     if(mode==='river')next=water.snap(value,tolerance);
     else if(mode==='road'){
      const hit=roads.at({x:value[0],y:value[1]},tolerance)?.access[0];
@@ -250,7 +296,7 @@ const AtlasTravel=(()=>{
   }
   function draw(points){
    check(Array.isArray(points)&&points.length>=2&&points.every(valid),'Draw a path on the map.');
-   const path=points.map(p=>p.slice()),next=entries.slice();
+   const path=points.map(p=>onSheet(p).slice()),next=entries.slice();
    if(!next.length)next.push({point:path[0]});
    else if(!equal(journey.stops.at(-1).point,path[0]))path.unshift(journey.stops.at(-1).point);
    next.push({point:path.at(-1),mode:'draw',method:land,rate:rates[land],path});
@@ -319,6 +365,7 @@ const AtlasTravel=(()=>{
   return leg.sections.map(s=>s.name+(s.upstream===undefined?'':s.upstream?' ↑':' ↓')+' '+amount(s.distance,leg.unit)).join(' → ')
  }
  function text(trip){
+  check(trip.valid,'Resolve unavailable stops before exporting.');
   return [trip.title||'Journey',trip.era,summary(trip),'',...trip.stops.flatMap((s,i)=>{
    const l=trip.legs[i-1];
    return [String(i+1)+'. '+s.name,...(l?['   '+names[l.mode]+' · '+summary(l),
@@ -335,16 +382,21 @@ const AtlasTravel=(()=>{
   let x=Infinity,y=Infinity,r=-Infinity,b=-Infinity;
   for(const [a,d] of all){x=Math.min(x,a);y=Math.min(y,d);r=Math.max(r,a);b=Math.max(b,d)}
   const k=Math.min(700/Math.max(1,r-x),450/Math.max(1,b-y));
-  const xy=p=>[(380+(p[0]-(r+x)/2)*k).toFixed(2),(290+(p[1]-(b+y)/2)*k).toFixed(2)];
-  const height=575+trip.stops.length*26;
+  const xy=p=>[(380+(p[0]-(r+x)/2)*k).toFixed(2),(315+(p[1]-(b+y)/2)*k).toFixed(2)];
+  const height=580+trip.stops.length*51;
+  function caption(y,words,size=16){
+   // Keep the summary legible even with long titles and approach warnings.
+   const fit=words.length*size*.57>700?' textLength="695" lengthAdjust="spacingAndGlyphs"':'';
+   return '<text x="30" y="'+y+'" font-size="'+size+'"'+fit+'>'+escape(words)+'</text>'
+  }
   return '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="'+height+'" viewBox="0 0 760 '+height+'" font-family="serif" fill="#112c32">'+
    '<title>'+escape(trip.title||'Journey')+'</title><rect width="100%" height="100%" fill="white"/>'+
-   '<text x="30" y="34" font-size="21">'+escape([trip.title||'Journey',trip.era,summary(trip)].filter(Boolean).join(' · '))+'</text>'+
+   caption(30,[trip.title||'Journey',trip.era].filter(Boolean).join(' · '),21)+caption(57,summary(trip))+
    lines.map(line=>'<polyline points="'+line.map(p=>xy(p).join(',')).join(' ')+'" fill="none" stroke="#286669" stroke-width="3"/>').join('')+
    trip.stops.map((s,i)=>{
     const [u,v]=xy(s.point),leg=trip.legs[i-1];
     return '<circle cx="'+u+'" cy="'+v+'" r="11"/><text x="'+u+'" y="'+(+v+5)+'" text-anchor="middle" fill="white">'+(i+1)+'</text>'+
-     '<text x="30" y="'+(555+i*26)+'">'+escape((i+1)+'. '+s.name+(leg?' · '+names[leg.mode]+' · '+summary(leg):''))+'</text>'
+     caption(575+i*51,(i+1)+'. '+s.name+(leg?' · '+names[leg.mode]:''),18)+(leg?caption(596+i*51,summary(leg)):'')
    }).join('')+'</svg>'
  }
 
@@ -411,8 +463,9 @@ const AtlasTravel=(()=>{
     }
     return li
    }));
-   if(!t.valid)el.notice.textContent=t.error+' Change the date, undo or clear.';
-   el.undo.disabled=el.clear.disabled=el.fit.disabled=!t.stops.length;
+   el.notice.textContent=t.valid?'':t.error+' Change the date, undo or clear.';
+   el.undo.disabled=el.clear.disabled=!t.stops.length;
+   el.fit.disabled=!t.stops.length||!t.valid;
    for(const k of ['save','txt','json','svg','print'])el[k].disabled=!t.legs.length||!t.valid;
    choices()
   }
@@ -453,10 +506,16 @@ const AtlasTravel=(()=>{
   }
   const exportTrip=()=>({...api.trip,title:el.name.value.trim()});
   el.txt.onclick=()=>download('txt','text/plain',text(exportTrip()));
-  el.json.onclick=()=>download('json','application/json',JSON.stringify(api.record(el.name.value),null,2));
+  el.json.onclick=()=>download('json','application/json',JSON.stringify({...api.record(el.name.value),summary:summary(api.trip)},null,2));
   el.svg.onclick=()=>download('svg','image/svg+xml',svg(exportTrip()));
   render();controls();tryAction(library);
-  return Object.assign(api,{add,draw,destroy:()=>root.remove()})
+  function draft(){return {record:api.record(el.name.value),pace:api.pace}}
+  function restoreDraft({record,pace},era){
+   api.load({...record,era});
+   api.setMode(pace.mode);api.setPace(pace.method,pace.rate,pace.up);
+   el.name.value=api.trip.title;controls();library()
+  }
+  return Object.assign(api,{add,draw,draft,restoreDraft,destroy:()=>root.remove()})
  }
  return Object.freeze({create,mount,text,svg})
 })();

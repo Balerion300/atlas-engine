@@ -39,6 +39,13 @@ function host(){
 }
 const bounds=[-100,-50,400,200];
 const close=(a,b)=>assert(Math.abs(a-b)<1e-8,a+' differs from '+b);
+test('a drawer may fit a map below overview zoom while regular zoom retains its floor',()=>{
+ const h=host(),r=create(h.canvas,{bounds},{frameMinZoom:.15});
+ r.setView({zoom:.4});close(r.getView().zoom,.4);
+ r.zoomAt(1.5);close(r.getView().zoom,.6);
+ r.fit();r.zoomAt(.25);close(r.getView().zoom,1);
+ r.destroy()
+});
 test('fit, pan, cursor zoom, fractional positions and restore use CSS pixels',()=>{
  const h=host(),r=create(h.canvas,{bounds},{style:{fitPadding:0}});
  h.step();
