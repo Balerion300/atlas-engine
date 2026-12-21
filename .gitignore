@@ -1,6 +1,18 @@
-# Only the engine and the fictional starter belong here.
+# Keep local worlds, builds and private media out of the source tree.
 /*
 !/.gitignore
+!/.gitattributes
+!/.github/
+!/.github/workflows/
+!/LICENSE
+!/LICENSES/
+!/CREDITS.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/CHANGELOG.md
+!/package.json
+!/docs/
+!/scripts/
 !/README.md
 !/src/
 !/tests/
@@ -15,5 +27,12 @@
 *.jpg
 *.svg
 !/examples/ink-terrain/terrain.svg
+!/docs/glass-coast.svg
 *.zip
 *.env
+.env.*
+*.pem
+*.key
+*.tgz
+**/dist/
+**/releases/

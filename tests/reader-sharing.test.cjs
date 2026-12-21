@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url');
 const build=require('../src/build.cjs'),demo=require('../examples/glass-coast/build.cjs');
 // Run with ATLAS_TEST_BROWSER=chrome and Playwright installed for browser checks.
 test('More, corrections, hidden results and shared framing', {skip:!process.env.ATLAS_TEST_BROWSER},async t=>{
- const browser=await require('playwright').chromium.launch({channel:process.env.ATLAS_TEST_BROWSER});
+ const browser=await require('playwright').chromium.launch({channel:process.env.ATLAS_TEST_BROWSER==='bundled'?undefined:process.env.ATLAS_TEST_BROWSER});
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-sharing-'));
  t.after(async()=>{
   await browser.close();

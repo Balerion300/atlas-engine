@@ -11,6 +11,10 @@ label, mode = f'{{{INK}}}label', f'{{{INK}}}groupmode'
 sheet = ET.Element('svg', xmlns='http://www.w3.org/2000/svg', width='1240', height='820',
                    viewBox='0 0 1240 820', version='1.1')
 ET.SubElement(sheet, 'title').text = 'Terrain in ink · A specimen sheet'
+ET.SubElement(sheet, 'desc').text = (
+    'Terrain in ink © 2026 Atlas Engine contributors. Artwork licensed under CC BY 4.0. '
+    'https://creativecommons.org/licenses/by/4.0/ · https://github.com/Balerion300/atlas-engine'
+)
 
 
 def layer(key, title):

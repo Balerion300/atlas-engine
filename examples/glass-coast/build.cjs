@@ -17,7 +17,7 @@ const shore=coast.replace('M0 0H930V680H532','M532 680').replace('0 479Z','0 479
 function channel(){
  const points=[[432,120]];
  for(const [cx,cy,x,y] of [[453,160,432,194],[411,228,421,237],[462,249,470,289],
-  [478,329,434,344],[399,387,432,398],[465,409,455,435]]){
+  [478,329,434,344],[399,387,432,398],[465,409,455,424]]){
   const [a,b]=points.at(-1);
   for(let i=1;i<=12;i++){
    const t=i/12,u=1-t;
@@ -68,13 +68,17 @@ function pack(){
  };
  const world={...base,name:'The Glass Coast',bounds:[0,0,930,680],placeZoom:2.6,
   eraNames:{survey:'Harbour survey'},
-  about:['An invented coast with four settlements, a ridge road and a passage around the islands.',
-   'Open Journey and choose Road. Add Reedhaven, then Saltbell. Switch to Sea and add Reedhaven for the return voyage.',
-   'To try river travel, clear the journey and choose River. Start at the spring and follow Lantern Brook down to the shore.'],
-  credits:['All places, routes and travel estimates in this example are fictional.'],
+  about:['The Ridge road connects four settlements on an invented coast. Select a symbol to visit a place or use Layers to hide the roads and follow the streams.',
+   'Open Journey. Set Next leg to Road and add Reedhaven, then Saltbell. The road covers 172.7 miles. Switch to Sea and add Reedhaven for the return voyage. Sea distances exclude the approaches to the landings.',
+   'Select Clear and change Next leg to River. Add Lantern spring, Brook mouth and Lantern spring again. Compare the time downstream with the return against the current.'],
+  credits:['All places, routes and travel estimates in this example are fictional.',
+   'The Glass Coast · World and illustrations © 2026 Atlas Engine contributors · CC BY 4.0'],
+  links:[['Source and credits','https://github.com/Balerion300/atlas-engine'],['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']],
+  imprint:'The Glass Coast · © 2026 Atlas Engine contributors · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/',
   views:[{id:'ridge',name:'The Lantern Hills',bounds:[116,33,547,285]},
    {id:'bay',name:'Glasswater',bounds:[95,315,565,327]}],
-  places:base.places.map(p=>({...p,rank:p.kind==='port'?1:2,description:descriptions[p.id]})),
+  places:base.places.map(p=>({...p,rank:p.kind==='port'?1:2,description:descriptions[p.id],
+   ...(p.id==='highmere'?{offset:[0,-29]}:{})})),
   roadRules:{sites:{'Ridge road':base.places.map(p=>p.id)}},
   sea:{ports:[{id:'reedhaven',note:'The inlet approach is excluded.'},
    {id:'saltbell',note:'The walk between the landing and the village is excluded.'}],
@@ -98,7 +102,7 @@ function pack(){
    {id:'woodcut',name:'Woodland & hills',features:woodcut()},
    {id:'streams',name:'Streams',style:{stroke:'$ocean',width:4.7},features:[
     {id:'brook',kind:'river',name:'Lantern Brook',points:brook,bounds:[362,104,197,357]},
-    {d:'M546 218 Q526 242 492 235 T451 257',style:{width:3}}
+    {d:'M546 218 Q526 242 492 235 T453.75 256',style:{width:3}}
    ]},
    {id:'roads',name:'Roads',style:{stroke:'$ink',width:2,dash:[6,4]},
     features:[{id:'ridge-road',kind:'road',name:'Ridge road',points:base.roads['Ridge road'],bounds:[134,141,683,295]}]},
@@ -112,7 +116,16 @@ function pack(){
   ]
  };
  const art={...style,theme:{...style.colours,iconSize:68,labelSize:17,maxZoom:16},symbols:style.illustrations};
- return {world,art}
+ // Each call returns a separate volume. Authors can change a route or an
+ // illustration in one copy without modifying the next copy they build.
+ return structuredClone({world,art})
 }
 module.exports=pack;
-if(require.main===module)build({outDir:path.resolve(__dirname,'dist'),title:'Field Atlas',maps:[pack()]});
+if(require.main===module)build({
+ outDir:path.resolve(__dirname,'dist'),title:'The Glass Coast · Atlas Engine',maps:[pack()],
+ welcome:{
+  series:'Atlas Engine',title:'Explore the Glass Coast',
+  intro:'Open Journey and choose Road. Add Reedhaven, then Saltbell. Switch to Sea and add Reedhaven to sail home.',
+  maps:[{id:base.id,title:'Start exploring',note:'Select the map title for the river journey and guide.'}]
+ }
+});

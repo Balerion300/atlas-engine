@@ -1,19 +1,27 @@
 # Atlas Engine
 
-Build a local, zoomable atlas from independent geography and illustration packs. The engine includes a static reader, a journey planner, an editor export and an optional tile baker. Glass Coast is an invented example. Its four places are enough to test every travel mode.
+Make an illustrated map that readers can explore in a browser and artists can edit in Inkscape. Keep places and routes in a **world pack** and supply the look of the map in an **art pack**. Change the illustrations without moving a single settlement.
+
+**0.1.0-rc.1** · [Build your first map](docs/authoring.md) · [Code and artwork licences](CREDITS.md) · [Release notes](CHANGELOG.md)
+
+[![The Glass Coast, with four settlements, a mountain road, Lantern Brook and a sea passage](docs/glass-coast.svg)](docs/glass-coast.svg)
+
+*The Glass Coast* © 2026 Atlas Engine contributors · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open the SVG in Inkscape to edit the named layers.
+
+Atlas Engine is a code-based toolkit. It creates a browser reader and layered artwork from supplied data. Use JavaScript or a coding assistant to assemble a new map. The [Bell Island tutorial](docs/authoring.md) includes a complete example and a brief you can give an assistant.
 
 ## Run the example
 
-Use Node 20 or newer. From this directory run
+With the **demo ZIP**, extract the entire folder and open `index.html`. The reader, style study and editable SVG sheets are included. For the **source ZIP** or a checkout, use Node.js 20 or newer and run these commands from the project root.
 
 ```sh
 node examples/glass-coast/build.cjs
-node --test tests/*.test.cjs
+node --test
 ```
 
 Open `examples/glass-coast/dist/index.html` in a browser. Try a road journey between Reedhaven and Saltbell, then return by sea. Try the river in both directions. Open the separate [style study](examples/glass-coast/index.html) to swap the illustrations or import a palette. The same road measures 172.7 miles with each style.
 
-No server or browser dependency installation is required. The optional [tile baker](src/baking.md) uses Sharp. Its pixel tests skip when that package is unavailable.
+The base build needs no package installation or server. Run `node scripts/proof.cjs` to regenerate the illustrated sheet above. The optional [tile baker](src/baking.md) uses Sharp. See [Contributing](CONTRIBUTING.md) to enable the pixel and browser tests.
 
 ## Build a catalog
 
@@ -58,6 +66,10 @@ Use `measurePoint: [x,y]` on a place when symbol spacing would distort straight-
 
 Explicit volume switches use session storage for the current view and valid journey draft. They ask before discarding a journey if storage is unavailable. Copied links omit drafts. A new era keeps the place's display name for that period and other dated names remain searchable.
 
-## Distribution boundary
+## Distributing your map
 
-This repository is private. No public license has been selected. Keep independent worlds, third-party reference files, commissioned media and deployment outputs in their own projects. Pack JavaScript and vector sources are trusted build inputs. Load only material reviewed by the publisher. For an untrusted exchange format use a validated data importer, such as the restricted palette importer in the style study.
+The [MIT licence](LICENSE) covers the code and documentation. The sample worlds and illustrations use [CC BY 4.0](LICENSES/CC-BY-4.0.txt). See [Credits](CREDITS.md) for what each covers, including files that mix code and map content. The compiler includes the software notice in the reader. Include the relevant artwork credits when reusing samples.
+
+Keep editable originals and restricted material outside the reader. Build only from trusted sources. Every file a browser receives is accessible to its reader. See the [security notes](SECURITY.md) before sharing.
+
+The package is marked private to prevent accidental npm publication. Install from source or use the downloadable example. Maintainers can follow the [release checklist](docs/releasing.md) to verify and package the two ZIP files.

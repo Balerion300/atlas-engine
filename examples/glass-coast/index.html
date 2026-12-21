@@ -17,10 +17,21 @@ h3{margin:19px 0 12px;color:#785524;border-top:1px solid #d5ccbb;padding-top:16p
 @media(prefers-reduced-motion:no-preference){#marks.redraw{animation:appear .24s ease-out}@keyframes appear{from{transform:translateY(-3px);opacity:.2}}select,button{transition:background .16s}.path.draw{animation:line .5s ease-out}@keyframes line{from{stroke-dasharray:0 1000}to{stroke-dasharray:1000 1000}}}
 @media(max-width:940px){main{grid-template-columns:minmax(0,1fr) 275px}aside{padding:19px 15px}}
 @media(max-width:770px){main{display:block}figure{position:relative}header small{font-size:9px;letter-spacing:1px}h1{font-size:23px}figcaption{font-size:13px;padding:10px 4%}aside{padding:17px 6% 35px}label{margin:6px 0}select{max-width:none}header{padding:13px 5%}svg{max-height:none}#marks text{font-size:27px}}
+#distance{color:#ffd590}
+input:focus-visible{outline:3px solid #bd713a;outline-offset:3px}
+label:has(input:disabled){color:#536464}
+header{gap:8px;flex-wrap:wrap}
+.buttons{flex-wrap:wrap}
+#reset{flex-basis:100%}
+@media(max-width:770px) and (min-height:640px) and (orientation:portrait){
+ figure{position:sticky;z-index:1}
+ svg{max-height:34vh;max-height:34svh}
+ aside :is(select,input,button,summary){scroll-margin-top:calc(34vh + 75px)}
+}
 </style></head>
 <body><header><h1>The Glass Coast</h1><small>Atlas pack study</small></header>
 <main><figure id="plate">
-<svg id="chart" viewBox="0 0 930 680" xmlns="http://www.w3.org/2000/svg" aria-label="An invented coast with an inland road from Reedhaven through Spire Hill to Highmere and Saltbell">
+<svg id="chart" viewBox="0 0 930 680" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An invented coast with an inland road from Reedhaven through Spire Hill to Highmere and Saltbell">
 <defs>
 <path id="coast" d="M-250 -40H1200V732H509L539 665 553 627 573 605 584 572 612 569 615 548 643 550 665 529 707 534 720 510 759 493 771 467 741 454 726 431 701 430 695 410 660 415 656 397 631 390 598 404 602 426 560 432 553 452 522 463 483 452 455 424 413 436 377 427 352 401 312 395 301 372 284 378 266 352 249 360 224 347 200 351 184 376 161 389 158 410 126 435 90 429 61 453 53 478 20 474 -250 545Z M175 507L208 481 242 484 270 469 289 493 273 520 259 539 237 527 201 531Z M350 554L369 542 400 563 385 575 365 578Z M141 557L159 553 169 569 146 580 130 568Z M462 517L476 510 491 528 486 544 465 539Z"/>
 <clipPath id="inland"><use href="#coast"/></clipPath>
@@ -35,7 +46,7 @@ h3{margin:19px 0 12px;color:#785524;border-top:1px solid #d5ccbb;padding-top:16p
 <use href="#coast" class="shoal"/><use href="#coast" class="edge"/></g>
 <g clip-path="url(#inland)"><rect x="-250" width="1430" height="680" fill="url(#grain)"/>
 <g id="relief"></g>
-<path class="river" d="M432 120Q453 160 432 194T421 237Q462 249 470 289T434 344Q399 387 432 398T455 435 M546 218 Q526 242 492 235 T451 257"/>
+<path class="river" d="M432 120Q453 160 432 194T421 237Q462 249 470 289T434 344Q399 387 432 398T455 424 M546 218 Q526 242 492 235 T453.75 256"/>
 </g>
 <g id="type"><text fill="var(--ink)" font-size="21"><textPath href="#ridge" startOffset="6%">THE LANTERN HILLS</textPath></text><text fill="var(--wave)" font-size="29"><textPath href="#bay" startOffset="17%">Glasswater</textPath></text></g>
 <g id="roads"></g><path id="chosen" class="path"/>
@@ -43,18 +54,23 @@ h3{margin:19px 0 12px;color:#785524;border-top:1px solid #d5ccbb;padding-top:16p
 <g transform="translate(95 104)" stroke="var(--ink)" stroke-width="1.25" fill="none"><circle r="33"/><circle r="28"/><path d="M0-49 8-7 36 0 8 7 0 44-7 7-36 0-7-7Z" fill="var(--paper)"/><path d="M0-49 0 0 8-7ZM0 0-7 7 0 44ZM0 0-36 0-7-7ZM0 0 36 0 7 7Z" fill="var(--ink)"/><text y="-57" text-anchor="middle" font-family="Georgia" stroke="none" font-size="18" fill="var(--ink)">N</text></g>
 <g transform="translate(693 631)" fill="var(--ink)"><use href="#scale" stroke="var(--ink)" stroke-width="2"/><text x="62" y="-9" font-size="18" text-anchor="middle" font-family="Georgia">25 miles</text></g>
 <rect x="14" y="14" width="902" height="652" stroke="var(--ink)" stroke-width="1.5" opacity=".7" fill="none"/>
-</svg><figcaption><span id="routeTitle"></span><output id="distance"></output></figcaption></figure>
-<aside><h2>Map appearance</h2><p>Change the drawing while the road and its distances stay fixed.</p>
+</svg><figcaption aria-live="polite" aria-atomic="true"><span id="routeTitle"></span><span id="distance"></span></figcaption></figure>
+<aside><h2>Map appearance</h2><p>Change the colours and symbols. The road to Saltbell stays 172.7 miles long.</p>
+<noscript>Enable JavaScript to try the map styles and measure the road.</noscript>
 <label>Background<select id="palette"><option>Sea glass</option><option>Sepia</option><option>Blue hour</option></select></label>
 <label>Texture<select id="texture"><option>Etched</option><option>Stippled</option><option>Flat</option></select></label>
 <label>Relief<select id="reliefChoice"><option>Woodcut</option><option>Contours</option><option>None</option></select></label>
 <label>Places<select id="towns"><option>Illustrated</option><option>Survey marks</option><option>Plain dots</option></select></label>
-<label>Flags<input id="flags" type="checkbox" checked></label>
+<label><span id="flagLabel">Flags</span><input id="flags" type="checkbox" checked></label>
 <label>Route ink<input type="color" id="routeInk" value="#a64222"></label>
 <h3>Journey from Reedhaven</h3><label>Destination<select id="destination"><option>Saltbell</option><option>Highmere</option><option>Spire Hill</option></select></label>
-<div class="buttons"><button id="save">Save pack</button><button id="open">Load pack</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<h3>Style pack</h3>
+<div class="buttons"><button id="save">Save style</button><button id="open">Load style</button><button id="reset">Reset style</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 <p id="status" role="status"></p>
+<p>Save a JSON file to use here again. Loading a style keeps your destination.</p>
+<details><summary>Try sea and river journeys</summary><p>From the engine folder run <code>node examples/glass-coast/build.cjs</code>. Open <code>examples/glass-coast/dist/index.html</code> and choose Journey.</p><p>The reader has its own art pack in <code>style.js</code>. The JSON files saved here belong to this study.</p></details>
 <details><summary>What travels in a pack?</summary><p>The saved JSON contains colours, texture and relief choices, flag visibility and two editable SVG path strings per type of place. Edit a path or colour, then load the file to try it here.</p><p>The coastline, roads, names, current journey and router stay in the application. This study uses an invented map, four new symbols and the existing road router.</p><p>Palette order is ocean, land, ink, paper, accent, wave, woodland and route. The two paths give the outline and accent of each drawing.</p><p>Each symbol has its foot at (0, 0). Keep path coordinates between −40 and 40, with the drawing above the foot. The preview accepts plain SVG path data up to 2,000 characters per path.</p></details>
+<p>World and illustrations © 2026 <a href="https://github.com/Balerion300/atlas-engine">Atlas Engine contributors</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 </aside></main><script src="../../src/roads.js"></script><script src="../../src/packs.js"></script><script src="world.js"></script><script src="style.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -70,6 +86,10 @@ function el(tag,attrs={},parent=chart){
 }
 function paint(){
  const {palette,texture,relief,flags,symbols}=current;
+ const canFlag=places.some(p=>symbols[p.symbol]?.[0]);
+ $('flags').disabled=!canFlag;
+ $('flags').checked=canFlag&&flags;
+ $('flagLabel').textContent=canFlag?'Flags':'Flags require symbols';
  for(let i=0;i<palette.length;i++)$('plate').style.setProperty('--'+colourKeys[i],palette[i]);
  const grain=$('grain'),land=$('relief');grain.replaceChildren();land.replaceChildren();
  let seed=361;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -124,7 +144,9 @@ function route(){
 }
 function defaults(){
  current={version:1,palette:[...palettes['Sea glass']],texture:'Etched',relief:'Woodcut',flags:true,symbols:icons.Illustrated};
- $('routeInk').value=current.palette[7];paint();route()
+ $('palette').value='Sea glass';$('towns').value='Illustrated';
+ $('texture').value=current.texture;$('reliefChoice').value=current.relief;
+ $('routeInk').value=current.palette[7];paint()
 }
 function selectCustom(id){if(![...$(id).options].some(o=>o.value==='Imported'))$(id).add(new Option('Imported'));$(id).value='Imported'}
 for(const id of ['palette','towns','reliefChoice','texture','routeInk','flags']){
@@ -140,6 +162,7 @@ for(const id of ['palette','towns','reliefChoice','texture','routeInk','flags'])
  }
 }
 $('destination').onchange=route;
+$('reset').onclick=()=>{defaults();$('status').textContent='Default style restored.'};
 let imported;
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -172,5 +195,5 @@ $('file').onchange=async e=>{
 $('save').onclick=()=>{
  const link=document.createElement('a');link.download='glass-coast.pack.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 };
-defaults();
+defaults();route();
 </script></body></html>

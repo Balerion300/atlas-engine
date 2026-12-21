@@ -138,7 +138,8 @@ function open(world,art){
    const q=adapter.resolve(id,era);if(!q)continue;
    const p={...q,...q.dates?.[era]};
    p.aliases=[...new Set([...(p.aliases||[]),q.name,...Object.values(q.dates||{}).map(d=>d?.name)].filter(Boolean))];
-   if(art.shields?.[id])p.shield=art.shields[id][era];
+   const arm=art.shields?.[id];
+   p.shield=(typeof arm==='string'?arm:arm?.[era]||arm?.['*'])||p.shield;
    if(art.sizes?.[q.symbol])p.iconSize=art.sizes[q.symbol];
    if(art.sizes?.[id])p.iconSize=art.sizes[id];
    sites.push(p)
@@ -147,11 +148,15 @@ function open(world,art){
    id:p.id,name:p.name,unplaced:true,kind:'Unavailable',description:'This entry is unavailable for '+(dates[era]||era)+'.',
    alternate:p.available[0]
   }));
-  const labels=world.labels||[];
+  // Filter the same labels and features for painting, picking and search.
+  // Keep the source arrays intact so another era can restore them.
+  const inEra=p=>!p.available||p.available.includes(era);
+  const labels=(world.labels||[]).filter(inEra);
+  const layers=fields.map(l=>l.features?.some(f=>f.available)?{...l,features:l.features.filter(inEra)}:l);
   // Named paths need their parent layer in search, even when it is hidden.
-  const items=fields.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
+  const items=layers.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
   index=new Map([...sites,...labels,...items,...(world.notes||[]),...missing].filter(r=>r.id).map(r=>[r.id,r]));
-  scene={bounds:world.bounds,tiles:art.tiles,layers:fields,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
+  scene={bounds:world.bounds,tiles:art.tiles,layers,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
   const shortcuts=$('shortcuts');shortcuts.replaceChildren();
   for(const [region,id] of world.highlights||[]){
    const area=world.views.find(a=>a.id===region),item=index.get(id);

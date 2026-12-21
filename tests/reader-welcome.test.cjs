@@ -6,7 +6,7 @@ const demo=require('../examples/glass-coast/build.cjs');
 // Serve the existing reader and two example packs from memory. No atlas files,
 // build directory or running service are needed for this optional browser test.
 test('Introduction stays out of shared views, search and map controls',{skip:!process.env.ATLAS_TEST_BROWSER},async t=>{
- const browser=await require('playwright').chromium.launch({channel:process.env.ATLAS_TEST_BROWSER});
+ const browser=await require('playwright').chromium.launch({channel:process.env.ATLAS_TEST_BROWSER==='bundled'?undefined:process.env.ATLAS_TEST_BROWSER});
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
  page.setDefaultTimeout(5000);

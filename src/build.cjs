@@ -13,15 +13,29 @@ function build({outDir,title='Atlas',maps,welcome}){
   return filename
  }
  const catalog={title,maps:maps.map(({world,art})=>{
-  combine(world,art);
+  const volume=combine(world,art);
   const {id,name,bounds}=world;
   if(!name||used.has(id.toLowerCase()))throw Error('Unnamed or duplicate volume '+id);
   used.add(id.toLowerCase());
   if(!Array.isArray(bounds)||bounds.length!==4||!bounds.every(Number.isFinite)||bounds[2]<=0||bounds[3]<=0)throw Error('Invalid map bounds');
   const ids=new Set();
-  for(const p of [...world.places,...(world.labels||[]),...(world.notes||[])]){
-   if(!p.id||ids.has(p.id))throw Error('Missing or duplicate entry '+p.id);
-   ids.add(p.id)
+  const validKey=id=>typeof id==='string'&&/^[a-z0-9][a-z0-9._-]*$/i.test(id);
+  function entry(p,selectable=true){
+   if(selectable){
+    if(!validKey(p.id)||ids.has(p.id))throw Error('Missing, invalid or duplicate entry '+p.id);
+    ids.add(p.id)
+   }
+   if(p.available!=null&&(!Array.isArray(p.available)||p.available.some(e=>!world.eras.includes(e))))
+    throw Error('Unknown era for '+(p.id||'feature'));
+   for(const date of Object.keys(p.dates||{})){
+    if(!world.eras.includes(date))throw Error('Unknown date '+date+' for '+p.id)
+   }
+  }
+  for(const p of [...world.places,...(world.labels||[]),...(world.notes||[])])entry(p);
+  // The reader indexes named features alongside places. An ambiguous key
+  // would otherwise replace a place in search and shared view links.
+  for(const layer of volume.layers){
+   for(const feature of layer.features||[])entry(feature,!!(feature.id&&feature.name))
   }
   for(const [road,stops] of Object.entries(world.roadRules?.sites||{})){
    if(!world.roads?.[road]||!stops.every(k=>world.places.some(p=>p.id===k)))throw Error('Invalid road reference '+road)
@@ -41,6 +55,7 @@ function build({outDir,title='Atlas',maps,welcome}){
  }
  script('catalog.js','atlasCatalog',catalog);
  for(const f of files)data.set('engine/'+f,fs.readFileSync(path.join(__dirname,f)));
+ data.set('engine/LICENSE',fs.readFileSync(path.join(__dirname,'../LICENSE')));
  const titleText=String(title).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  data.set('index.html',fs.readFileSync(path.join(__dirname,'reader.html'),'utf8').replace('<title>Atlas</title>',()=>'<title>'+titleText+'</title>'));
  for(const [name,bytes] of data){

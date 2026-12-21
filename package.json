@@ -1,0 +1,17 @@
+{
+  "name": "@balerion300/atlas-engine",
+  "version": "0.1.0-rc.1",
+  "description": "Build an illustrated, offline atlas from a world and an independent art pack.",
+  "license": "(MIT AND CC-BY-4.0)",
+  "private": true,
+  "type": "commonjs",
+  "main": "./src/build.cjs",
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "https://github.com/Balerion300/atlas-engine.git" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node examples/glass-coast/build.cjs",
+    "demo": "node examples/glass-coast/build.cjs",
+    "proof": "node scripts/proof.cjs"
+  }
+}

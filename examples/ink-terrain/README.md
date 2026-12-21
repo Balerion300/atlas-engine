@@ -1,5 +1,7 @@
 # Terrain in ink
 
+Artwork © 2026 Atlas Engine contributors · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The generator uses the [MIT licence](../../LICENSE). See the [attribution guide](../../CREDITS.md).
+
 Open [terrain.svg](terrain.svg) in Inkscape. The **Layers and Objects** panel contains a landscape study, eight specimen layers, paper and rules, and live lettering. Select any mark to move, resize or copy it. Enter its group to edit the individual paths. The landscape intentionally overlaps marks. The specimens below it are spaced for picking.
 
 Run `python -B build.py` from this folder with Python 3.9 or later. It replaces `terrain.svg`, so save manual edits under another name first. No additional packages or external artwork are needed. The lettering uses Georgia with a generic serif fallback.
