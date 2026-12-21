@@ -17,6 +17,8 @@ No server or browser dependency installation is required. The optional [tile bak
 
 ## Build a catalog
 
+The [ink terrain example](examples/ink-terrain/README.md) contains a standalone Python generator and an editable specimen sheet. It draws individual terrain marks independently of any atlas. It includes no settlement, heraldry, reference map or geographical mask.
+
 ```js
 const build = require('./src/build.cjs');
 const glass = require('./examples/glass-coast/build.cjs')();
@@ -28,6 +30,10 @@ Give each map a separate ID. A volume supplies a **world** and **art**. The [exa
 Use the query string to open a particular view, such as `?map=glass-coast&place=reedhaven`. The reader also supports `region`, `era`, `v=x,y,zoom` and `present=1`. Copy view includes selected entries and layer settings. A local file link requires the same files at the same path. Journeys have their own import and export.
 
 ### Coordinates and evidence
+
+The catalog compiler accepts an optional `welcome` with `title`, `series`, `intro`, `warning` and one card per volume in `maps`. Each card has an `id`, `title`, optional `note`, `image` and a single-era `reference`. Deep links skip this panel. It can be reopened from More. Supply `compactEraNames` on a world to shorten the date shown in a narrow toolbar. Full labels remain in the native chooser.
+
+The More panel retains the place and includes its ID and date in view links and correction reports. A correction can be copied or downloaded. Set `world.correction` to `false` to disable reports, or provide a `url` and `title` for the editors' contact page. The reader sends no report on its own.
 
 * The [pack resolver](src/packs.js) checks schema 1, stable keys, exact versions, valid dates, finite planar coordinates, a positive miles-per-unit scale and layer order. An explicit `null` scale enables map units without travel times.
 * A world has `name`, `bounds: [left,top,width,height]`, `eras`, `defaultEra`, `places` and optional `views`, `labels`, `notes` and `layers`. East is right and south is down. Every location uses a stable ID. A place can restrict its `available` eras and supply partial fields in `dates[era]`.

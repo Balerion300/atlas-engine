@@ -1,0 +1,341 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="1240" height="820" viewBox="0 0 1240 820" version="1.1">
+  <title>Terrain in ink · A specimen sheet</title>
+  <g id="paper" inkscape:label="Paper and rules" inkscape:groupmode="layer">
+    <rect width="1240" height="820" fill="#f8efd6" />
+    <rect x="21" y="21" width="1198" height="778" stroke="#926938" fill="none" stroke-width="2" />
+    <rect x="27" y="27" width="1186" height="766" stroke="#926938" fill="none" stroke-width="0.8" />
+    <path d="M24,16l8,8 -8,8 -8,-8Z" fill="#926938" />
+    <path d="M24,788l8,8 -8,8 -8,-8Z" fill="#926938" />
+    <path d="M1216,16l8,8 -8,8 -8,-8Z" fill="#926938" />
+    <path d="M1216,788l8,8 -8,8 -8,-8Z" fill="#926938" />
+    <path d="M62 258H1178 M62 512H1178 M62 735H1178" fill="none" stroke="#ad8651" stroke-width="1" stroke-linecap="round" />
+    <path d="M341 292V481 M341 543V702" fill="none" stroke="#ceb98c" stroke-width="1" stroke-linecap="round" />
+    <path d="M620 292V481 M620 543V702" fill="none" stroke="#ceb98c" stroke-width="1" stroke-linecap="round" />
+    <path d="M899 292V481 M899 543V702" fill="none" stroke="#ceb98c" stroke-width="1" stroke-linecap="round" />
+  </g>
+  <g id="landscape" inkscape:label="Landscape study" inkscape:groupmode="layer">
+    <path d="M568 213C679 200 731 224 873 202S1048 208 1177 198" fill="none" stroke="#c4ae7d" stroke-width="1" stroke-linecap="round" />
+    <g id="range-1" inkscape:label="Range 1" transform="translate(760 175) scale(2.1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-19,0l8,-12 3,-1L2,-33 8,-17 10,-14 19,0" />
+      <path fill="#895f3f" opacity="0.94" d="M2,-31L19,0l-18,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M3,-29L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M2,-32l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="range-2" inkscape:label="Range 2" transform="translate(915 158) scale(2.2)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-22,0l10,-15 3,-1L4,-42 9,-21 12,-18 22,0" />
+      <path fill="#895f3f" opacity="0.94" d="M4,-40L22,0l-21,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M5,-38L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M4,-41l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="range-3" inkscape:label="Range 3" transform="translate(835 177) scale(2.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-23,0l10,-16 3,-1L-7,-44 10,-22 13,-19 23,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-7,-42L23,0l-22,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-6,-40L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M-7,-43l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="range-4" inkscape:label="Range 4" transform="translate(957 180) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-21,0l9,-14 3,-1L-2,-37 9,-19 11,-16 21,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-2,-35L21,0l-20,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-1,-33L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M-2,-36l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="range-5" inkscape:label="Range 5" transform="translate(883 185) scale(2)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-18,0l8,-11 3,-1L1,-30 7,-15 10,-13 18,0" />
+      <path fill="#895f3f" opacity="0.94" d="M1,-28L18,0l-17,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M2,-26L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M1,-29l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="range-6" inkscape:label="Range 6" transform="translate(785 188) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-15,0l6,-8 3,-1L-2,-23 6,-11 8,-10 15,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-2,-21L15,0l-14,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-1,-19L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+    </g>
+    <g id="foothill-1" inkscape:label="Foothill 1" transform="translate(649 187) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-14,0q13,-22 28,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-7l4,6m-7,-3l2,3" />
+    </g>
+    <g id="foothill-2" inkscape:label="Foothill 2" transform="translate(687 196) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-10,0q11,-16 20,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-4l4,3m-7,-3l2,3" />
+    </g>
+    <g id="foothill-3" inkscape:label="Foothill 3" transform="translate(731 187) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-15,0q11,-26 30,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-9l4,8m-7,-3l2,3" />
+    </g>
+    <g id="foothill-4" inkscape:label="Foothill 4" transform="translate(953 196) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-10,0q9,-14 20,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-3l4,2m-7,-3l2,3" />
+    </g>
+    <g id="foothill-5" inkscape:label="Foothill 5" transform="translate(979 187) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-10,0q9,-10 20,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-1l4,1m-7,-3l2,3" />
+    </g>
+    <g id="foothill-6" inkscape:label="Foothill 6" transform="translate(1018 196) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-13,0q14,-20 26,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-6l4,5m-7,-3l2,3" />
+    </g>
+    <g id="foothill-7" inkscape:label="Foothill 7" transform="translate(1053 187) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-14,0q13,-22 28,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-7l4,6m-7,-3l2,3" />
+    </g>
+    <g id="foothill-8" inkscape:label="Foothill 8" transform="translate(1124 196) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-11,0q11,-10 22,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-1l4,1m-7,-3l2,3" />
+    </g>
+    <g id="woodland-1" inkscape:label="Woodland 1" transform="translate(600 208) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-7,-5q-2,-7 2,-7q5,-7 10,0q5,2 2,7q-7,4 -14,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-16l-2,4" />
+    </g>
+    <g id="woodland-2" inkscape:label="Woodland 2" transform="translate(626 209) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#6a804b" opacity="1" stroke="#394930" stroke-width="1.24" d="M-5,-5q-2,-5 2,-5q3,-5 6,0q5,2 2,5q-5,4 -10,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-11l-2,4" />
+    </g>
+    <g id="woodland-3" inkscape:label="Woodland 3" transform="translate(666 211) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#4b653c" opacity="1" stroke="#394930" stroke-width="1.24" d="M-4,-5q-2,-4 2,-4q2,-4 4,0q5,2 2,4q-4,4 -8,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-6l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-7l-2,4" />
+    </g>
+    <g id="woodland-4" inkscape:label="Woodland 4" transform="translate(702 198) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#849454" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-15l-4,5h2l-4,5h12l-4,-5h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-11l-2,4" />
+    </g>
+    <g id="woodland-5" inkscape:label="Woodland 5" transform="translate(724 210) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-14l-4,5h2l-4,5h12l-4,-5h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-10l-2,4" />
+    </g>
+    <g id="woodland-6" inkscape:label="Woodland 6" transform="translate(753 205) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#6a804b" opacity="1" stroke="#394930" stroke-width="1.24" d="M-6,-5q-2,-6 2,-6q4,-6 8,0q5,2 2,6q-6,4 -12,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-8l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-14l-2,4" />
+    </g>
+    <g id="woodland-7" inkscape:label="Woodland 7" transform="translate(788 210) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#4b653c" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-12l-3,4h2l-4,4h10l-4,-4h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-6l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-8l-2,4" />
+    </g>
+    <g id="woodland-8" inkscape:label="Woodland 8" transform="translate(930 193) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-19l-5,7h2l-4,7h14l-4,-7h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-8l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-15l-2,4" />
+    </g>
+    <g id="woodland-9" inkscape:label="Woodland 9" transform="translate(956 206) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-14l-4,5h2l-4,5h12l-4,-5h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-10l-2,4" />
+    </g>
+    <g id="woodland-10" inkscape:label="Woodland 10" transform="translate(990 205) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#4b653c" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-20l-6,8h2l-4,8h16l-4,-8h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-16l-2,4" />
+    </g>
+    <g id="woodland-11" inkscape:label="Woodland 11" transform="translate(1013 209) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#6a804b" opacity="1" stroke="#394930" stroke-width="1.24" d="M-4,-5q-2,-4 2,-4q2,-4 4,0q5,2 2,4q-4,4 -8,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-6l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-8l-2,4" />
+    </g>
+    <g id="woodland-12" inkscape:label="Woodland 12" transform="translate(1076 195) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-7,-5q-2,-7 2,-7q5,-7 10,0q5,2 2,7q-7,4 -14,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-17l-2,4" />
+    </g>
+    <g id="woodland-13" inkscape:label="Woodland 13" transform="translate(1100 203) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#4b653c" opacity="1" stroke="#394930" stroke-width="1.24" d="M-7,-5q-2,-7 2,-7q5,-7 10,0q5,2 2,7q-7,4 -14,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-14l-2,4" />
+    </g>
+    <g id="woodland-14" inkscape:label="Woodland 14" transform="translate(1125 201) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#849454" opacity="1" stroke="#394930" stroke-width="1.24" d="M-6,-5q-2,-6 2,-6q4,-6 8,0q5,2 2,6q-6,4 -12,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-8l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-12l-2,4" />
+    </g>
+    <g id="woodland-15" inkscape:label="Woodland 15" transform="translate(1151 197) scale(1.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#849454" opacity="1" stroke="#394930" stroke-width="1.24" d="M-4,-5q-2,-4 2,-4q2,-4 4,0q5,2 2,4q-4,4 -8,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-6l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-9l-2,4" />
+    </g>
+    <path d="M854 183C833 197 919 198 879 211S823 220 786 234" fill="none" stroke="#619094" stroke-width="3" stroke-linecap="round" />
+  </g>
+  <g id="sample-i" inkscape:label="Ridges" inkscape:groupmode="layer">
+    <g id="ridges-1" inkscape:label="Ridges 1" transform="translate(124 393) scale(2.1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-15,0l6,-6 3,-1L-2,-17 6,-8 8,-7 15,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-2,-15L15,0l-14,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-1,-13L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+    </g>
+    <g id="ridges-2" inkscape:label="Ridges 2" transform="translate(201 400) scale(2.1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-15,0l6,-8 3,-1L-2,-23 6,-11 8,-10 15,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-2,-21L15,0l-14,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-1,-19L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+    </g>
+    <g id="ridges-3" inkscape:label="Ridges 3" transform="translate(278 393) scale(2.1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-16,0l7,-7 3,-1L0,-19 7,-9 9,-8 16,0" />
+      <path fill="#895f3f" opacity="0.94" d="M0,-17L16,0l-15,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M1,-15L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+    </g>
+  </g>
+  <g id="sample-ii" inkscape:label="High peaks" inkscape:groupmode="layer">
+    <g id="high-peaks-1" inkscape:label="High Peaks 1" transform="translate(391 415) scale(1.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-14,0l6,-9 3,-1L1,-26 6,-13 7,-11 14,0" />
+      <path fill="#895f3f" opacity="0.94" d="M1,-24L14,0l-13,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M2,-22L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M1,-25l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="high-peaks-2" inkscape:label="High Peaks 2" transform="translate(480 422) scale(1.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-23,0l10,-16 3,-1L-7,-44 10,-22 13,-19 23,0" />
+      <path fill="#895f3f" opacity="0.94" d="M-7,-42L23,0l-22,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M-6,-40L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M-7,-43l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+    <g id="high-peaks-3" inkscape:label="High Peaks 3" transform="translate(569 415) scale(1.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e4c792" opacity="1" stroke="#694c36" stroke-width="1.65" d="M-19,0l8,-12 3,-1L2,-33 8,-17 10,-14 19,0" />
+      <path fill="#895f3f" opacity="0.94" d="M2,-31L19,0l-18,-3 3,-4 -5,-3Z" />
+      <path stroke="#543c29" stroke-width="1.13" opacity="0.91" d="M3,-29L3,-10l-6,5m2,-9l-7,8M5,-8l4,4m-5,-10l4,5" />
+      <path fill="#f9efce" opacity="0.96" d="M2,-32l-5,10 4,-3 2,3 1,-4 3,3Z" />
+    </g>
+  </g>
+  <g id="sample-iii" inkscape:label="Hills" inkscape:groupmode="layer">
+    <g id="hills-1" inkscape:label="Hills 1" transform="translate(682 393) scale(2.35)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-14,0q13,-22 28,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-7l4,6m-7,-3l2,3" />
+    </g>
+    <g id="hills-2" inkscape:label="Hills 2" transform="translate(759 400) scale(2.35)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-14,0q13,-22 28,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-7l4,6m-7,-3l2,3" />
+    </g>
+    <g id="hills-3" inkscape:label="Hills 3" transform="translate(836 393) scale(2.35)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#e1b982" opacity="0.89" stroke="#886039" stroke-width="1.4" d="M-10,0q9,-14 20,0" />
+      <path stroke="#7f542e" stroke-width="1.25" opacity="0.78" d="M3,-3l4,2m-7,-3l2,3" />
+    </g>
+  </g>
+  <g id="sample-iv" inkscape:label="Broadleaf" inkscape:groupmode="layer">
+    <g id="broadleaf-1" inkscape:label="Broadleaf 1" transform="translate(940 393) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-7,-5q-2,-7 2,-7q5,-7 10,0q5,2 2,7q-7,4 -14,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-16l-2,4" />
+    </g>
+    <g id="broadleaf-2" inkscape:label="Broadleaf 2" transform="translate(989 400) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#849454" opacity="1" stroke="#394930" stroke-width="1.24" d="M-5,-5q-2,-5 2,-5q3,-5 6,0q5,2 2,5q-5,4 -10,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-11l-2,4" />
+    </g>
+    <g id="broadleaf-3" inkscape:label="Broadleaf 3" transform="translate(1038 393) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-5,-5q-2,-5 2,-5q3,-5 6,0q5,2 2,5q-5,4 -10,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-10l-2,4" />
+    </g>
+    <g id="broadleaf-4" inkscape:label="Broadleaf 4" transform="translate(1087 400) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-7,-5q-2,-7 2,-7q5,-7 10,0q5,2 2,7q-7,4 -14,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-17l-2,4" />
+    </g>
+    <g id="broadleaf-5" inkscape:label="Broadleaf 5" transform="translate(1136 393) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M-6,-5q-2,-6 2,-6q4,-6 8,0q5,2 2,6q-6,4 -12,0Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-8l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-15l-2,4" />
+    </g>
+  </g>
+  <g id="sample-v" inkscape:label="Conifers" inkscape:groupmode="layer">
+    <g id="conifers-1" inkscape:label="Conifers 1" transform="translate(103 624) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#6a804b" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-15l-4,5h2l-4,5h12l-4,-5h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-11l-2,4" />
+    </g>
+    <g id="conifers-2" inkscape:label="Conifers 2" transform="translate(152 631) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-20l-6,8h2l-4,8h16l-4,-8h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-9l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-16l-2,4" />
+    </g>
+    <g id="conifers-3" inkscape:label="Conifers 3" transform="translate(201 624) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#4b653c" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-12l-3,4h2l-4,4h10l-4,-4h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-6l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-8l-2,4" />
+    </g>
+    <g id="conifers-4" inkscape:label="Conifers 4" transform="translate(250 631) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-14l-4,5h2l-4,5h12l-4,-5h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-7l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-10l-2,4" />
+    </g>
+    <g id="conifers-5" inkscape:label="Conifers 5" transform="translate(299 624) scale(2.85)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#9ba060" opacity="1" stroke="#394930" stroke-width="1.24" d="M0,-19l-5,7h2l-4,7h14l-4,-7h2Z" />
+      <path stroke="#344827" stroke-width="1.23" opacity="0.99" d="M0,0v-8l3,-3m-3,5l-2,-2" />
+      <path stroke="#dbd799" stroke-width="1.18" opacity="0.92" d="M-1,-15l-2,4" />
+    </g>
+  </g>
+  <g id="sample-vi" inkscape:label="Dunes" inkscape:groupmode="layer">
+    <g id="dunes-1" inkscape:label="Dunes 1" transform="translate(377 624) scale(1.72)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#f1c481" opacity="0.88" stroke="#a96c3a" stroke-width="1.4" d="M0,0q9,-3 16,-12q5,9 14,10" />
+      <path fill="#ac6231" opacity="0.61" d="M0,0l16,-11q-5,5 -3,8Z" />
+      <path stroke="#9d6336" stroke-width="1.1" opacity="0.83" d="M0,0m7,2l14,-2m4,1h4" />
+    </g>
+    <g id="dunes-2" inkscape:label="Dunes 2" transform="translate(448 631) scale(2.1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#f1c481" opacity="0.88" stroke="#a96c3a" stroke-width="1.4" d="M0,0q9,-3 16,-12q5,9 14,10" />
+      <path fill="#ac6231" opacity="0.61" d="M0,0l16,-11q-5,5 -3,8Z" />
+      <path stroke="#9d6336" stroke-width="1.1" opacity="0.83" d="M0,0m7,2l14,-2m4,1h4" />
+    </g>
+    <g id="dunes-3" inkscape:label="Dunes 3" transform="translate(529 624) scale(1.91)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path fill="#f1c481" opacity="0.88" stroke="#a96c3a" stroke-width="1.4" d="M0,0q9,-3 16,-12q5,9 14,10" />
+      <path fill="#ac6231" opacity="0.61" d="M0,0l16,-11q-5,5 -3,8Z" />
+      <path stroke="#9d6336" stroke-width="1.1" opacity="0.83" d="M0,0m7,2l14,-2m4,1h4" />
+    </g>
+  </g>
+  <g id="sample-vii" inkscape:label="Marsh" inkscape:groupmode="layer">
+    <g id="marsh-1" inkscape:label="Marsh 1" transform="translate(668 624) scale(2.3)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#465530" stroke-width="1.5" opacity="0.9" d="M0,0h12m-6,-1l-4,-7m5,7v-10m1,9l4,-5" />
+      <path stroke="#e9d896" stroke-width="1.4" opacity="0.95" d="M0,0m4,3h11" />
+    </g>
+    <g id="marsh-2" inkscape:label="Marsh 2" transform="translate(716 631) scale(2.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#465530" stroke-width="1.5" opacity="0.9" d="M0,0h12m-6,-1l-4,-7m5,7v-10m1,9l4,-5" />
+      <path stroke="#e9d896" stroke-width="1.4" opacity="0.95" d="M0,0m4,3h11" />
+    </g>
+    <g id="marsh-3" inkscape:label="Marsh 3" transform="translate(770 624) scale(2.55)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#465530" stroke-width="1.5" opacity="0.9" d="M0,0h12m-6,-1l-4,-7m5,7v-10m1,9l4,-5" />
+      <path stroke="#e9d896" stroke-width="1.4" opacity="0.95" d="M0,0m4,3h11" />
+    </g>
+    <g id="marsh-4" inkscape:label="Marsh 4" transform="translate(819 631) scale(3.0)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#465530" stroke-width="1.5" opacity="0.9" d="M0,0h12m-6,-1l-4,-7m5,7v-10m1,9l4,-5" />
+      <path stroke="#e9d896" stroke-width="1.4" opacity="0.95" d="M0,0m4,3h11" />
+    </g>
+  </g>
+  <g id="sample-viii" inkscape:label="Snow" inkscape:groupmode="layer">
+    <g id="snow-1" inkscape:label="Snow 1" transform="translate(944 624) scale(2.3)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#70a1a2" stroke-width="1.5" opacity="0.64" d="M0,0l7,-6 -2,5 9,-2" />
+    </g>
+    <g id="snow-2" inkscape:label="Snow 2" transform="translate(993 631) scale(2.8)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#70a1a2" stroke-width="1.5" opacity="0.64" d="M0,0l7,-6 -2,5 9,-2" />
+    </g>
+    <g id="snow-3" inkscape:label="Snow 3" transform="translate(1046 624) scale(2.55)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#70a1a2" stroke-width="1.5" opacity="0.64" d="M0,0l7,-6 -2,5 9,-2" />
+    </g>
+    <g id="snow-4" inkscape:label="Snow 4" transform="translate(1095 631) scale(3.0)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path stroke="#70a1a2" stroke-width="1.5" opacity="0.64" d="M0,0l7,-6 -2,5 9,-2" />
+    </g>
+  </g>
+  <g id="lettering" inkscape:label="Lettering" inkscape:groupmode="layer">
+    <text font-family="Georgia, serif" font-size="15" font-style="normal" text-anchor="start" letter-spacing="2.7" inkscape:label="CARTOGRAPHIC STUDIES" id="series" x="72" y="96" fill="#90502d">CARTOGRAPHIC STUDIES</text>
+    <text font-family="Georgia, serif" font-size="68" font-style="normal" text-anchor="start" letter-spacing="0" inkscape:label="Terrain in ink" id="heading" x="68" y="173" fill="#343e32">Terrain in ink</text>
+    <text font-family="Georgia, serif" font-size="21" font-style="italic" text-anchor="start" letter-spacing="0" inkscape:label="Eight variations in line and wash" id="subtitle" x="73" y="213" fill="#343e32">Eight variations in line and wash</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="I" id="index-0" x="201" y="307" fill="#9a532f">I</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="normal" text-anchor="middle" letter-spacing="0" inkscape:label="Ridges" id="name-0" x="201" y="467" fill="#343e32">Ridges</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="II" id="index-1" x="480" y="307" fill="#9a532f">II</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="normal" text-anchor="middle" letter-spacing="0" inkscape:label="High peaks" id="name-1" x="480" y="467" fill="#343e32">High peaks</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="III" id="index-2" x="759" y="307" fill="#9a532f">III</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="normal" text-anchor="middle" letter-spacing="0" inkscape:label="Hills" id="name-2" x="759" y="467" fill="#343e32">Hills</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="IV" id="index-3" x="1038" y="307" fill="#9a532f">IV</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="normal" text-anchor="middle" letter-spacing="0" inkscape:label="Broadleaf" id="name-3" x="1038" y="467" fill="#343e32">Broadleaf</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="V" id="index-4" x="201" y="538" fill="#9a532f">V</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="italic" text-anchor="middle" letter-spacing="0" inkscape:label="Conifers" id="name-4" x="201" y="698" fill="#343e32">Conifers</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="VI" id="index-5" x="480" y="538" fill="#9a532f">VI</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="italic" text-anchor="middle" letter-spacing="0" inkscape:label="Dunes" id="name-5" x="480" y="698" fill="#343e32">Dunes</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="VII" id="index-6" x="759" y="538" fill="#9a532f">VII</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="italic" text-anchor="middle" letter-spacing="0" inkscape:label="Marsh" id="name-6" x="759" y="698" fill="#343e32">Marsh</text>
+    <text font-family="Georgia, serif" font-size="16" font-style="normal" text-anchor="middle" letter-spacing="2.7" inkscape:label="VIII" id="index-7" x="1038" y="538" fill="#9a532f">VIII</text>
+    <text font-family="Georgia, serif" font-size="27" font-style="italic" text-anchor="middle" letter-spacing="0" inkscape:label="Snow" id="name-7" x="1038" y="698" fill="#343e32">Snow</text>
+    <text font-family="Georgia, serif" font-size="14" font-style="normal" text-anchor="start" letter-spacing="2.7" inkscape:label="INK TERRAIN" id="footer" x="68" y="770" fill="#90502d">INK TERRAIN</text>
+    <text font-family="Georgia, serif" font-size="17" font-style="italic" text-anchor="middle" letter-spacing="0" inkscape:label="Each mark is a separate group of editable paths." id="legend" x="620" y="771" fill="#343e32">Each mark is a separate group of editable paths.</text>
+    <text font-family="Georgia, serif" font-size="14" font-style="normal" text-anchor="start" letter-spacing="2.7" inkscape:label="PLATE  I" id="plate" x="1084" y="770" fill="#90502d">PLATE  I</text>
+  </g>
+</svg>

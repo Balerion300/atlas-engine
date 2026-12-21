@@ -2,6 +2,50 @@
 :root{color-scheme:dark;--nav:#102d32;--deep:#0f2427;--gold:#e7c288;--cream:#f8efd9;--line:#446064;--sage:#bbcdc4;--type:Georgia,'Times New Roman',serif;--sans:system-ui,sans-serif}
 body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;background:var(--nav);font:16px/1.48 var(--type);color:var(--cream);overflow:hidden}
 [hidden]{display:none!important}
+#welcome{position:absolute;z-index:1;right:18px;top:18px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 36px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 17px 13px;color:var(--cream);background:var(--nav);border:1px solid #d5b170;border-radius:4px;box-shadow:0 5px 20px #0e242b4d;animation:welcomeIn .24s ease-out}
+@keyframes welcomeIn{from{transform:translateY(-8px);opacity:0}}
+#welcome header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--nav);z-index:1}
+#welcomeTitle{font:normal 25px/1.1 var(--type);margin:10px 0}
+#welcomeClose{width:44px;min-height:44px;flex-shrink:0;margin-right:-11px;color:var(--gold);font:26px/1 var(--type)}
+#welcome p:empty{display:none}
+#welcomeIntro{font:15px/1.3 var(--type);margin:0 0 10px}
+#welcomeMaps button{width:100%;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:12px;padding:8px 0;min-height:48px;font:13px/1.32 var(--sans)}
+#welcomeMaps img{width:70px;height:53px;object-fit:contain;flex-shrink:0;transition:transform .2s ease-out}
+#welcomeMaps button:is(:hover,:focus-visible) img{transform:translateY(-2px)}
+#welcomeMaps strong{display:block;color:var(--gold);font:normal 19px/1.2 var(--type);margin-bottom:2px}
+#welcomeMaps strong:after{content:'  →';font-size:.9em}
+#welcomeMaps button:is(:hover,:focus-visible) strong,#welcomeClose:hover{color:#fff3c9}
+#welcomeWarning{font:12px/1.35 var(--sans);color:var(--gold);border-top:1px solid var(--line);padding-top:9px}
+#stage:has(#welcome:not([hidden])) #shortcuts.rows button:nth-child(-n+2),
+#stage:has(#welcome:not([hidden])) #shortcuts.columns button:nth-child(2){visibility:hidden}
+@media(max-height:520px){#welcome{top:8px;right:76px;max-height:calc(100% - 16px);width:min(360px,calc(100% - 92px))}}
+@media(max-width:640px) and (min-height:521px){
+ #welcome{top:8px;right:50%;transform:translateX(50%);animation:none;max-height:calc(100% - 164px)}
+}
+@media(max-width:640px),(max-height:520px){
+ #welcome{padding:0 12px 9px}
+ #welcomeTitle{font-size:22px;margin:6px 0}
+ #welcomeIntro{font-size:14px;margin-bottom:6px}
+ #welcomeMaps button{gap:9px;padding:5px 0;font-size:12px}
+ #welcomeMaps strong{font-size:17px}
+ #welcomeMaps img{width:57px;height:48px}
+ #welcomeWarning{padding-top:6px}
+}
+@media(max-width:640px){#mast #series{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:640px) and (max-height:720px),(max-height:420px){
+ #welcomeIntro{display:none}
+ #welcomeMaps img{width:44px;height:40px}
+ #welcomeMaps button{padding:4px 0}
+ #welcomeWarning{font-size:11px}
+}
+@media(max-width:360px){
+ #mast #title strong{font-size:17px}
+ #mast .finder:not(:focus-within){width:81px}
+ #mast .menus select{font-size:12px}
+ #mast #dateLabel{min-width:66px}
+}
+@media(max-height:420px){#welcome{width:min(310px,calc(100% - 92px))}}
+@media print{#welcome{display:none!important}}
 button,input,select,textarea{font:inherit;color:inherit;background:transparent;border:none;border-radius:0}
 button,select{cursor:pointer}
 a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:3px}
@@ -109,6 +153,26 @@ body.present{grid-template-rows:minmax(0,1fr)}
  @keyframes rise{from{transform:translateY(25px);opacity:0}}
  #corner{right:8px;bottom:27px}#measure{left:8px;bottom:17px;padding:7px 8px;font-size:11px}#badge{top:18px;bottom:auto}
  #periods{grid-template-columns:1fr;gap:8px}
+}
+.smallDate{display:none}
+@media(max-width:640px){
+ #mast .menus select{appearance:none;-webkit-appearance:none;margin:0;padding:0 10px 0 0;border:none}
+ #mast .menus label:after{content:'';position:absolute;bottom:8px;right:6px;transform:rotate(45deg);width:4px;height:4px;border:solid var(--gold);border-width:0 1px 1px 0;pointer-events:none}
+ #mast .menus label:first-child{min-width:72px}
+ #mast .menus #dateLabel{min-width:62px;max-width:69px}
+ #dateLabel select{grid-area:2/1;opacity:0}
+ #dateLabel:focus-within{outline:1px solid var(--gold)}
+ #dateLabel .smallDate{display:block;grid-area:2/1;pointer-events:none;font:14px/1.4 var(--type);color:var(--cream);text-transform:none;letter-spacing:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px}
+}
+@media(max-width:380px){
+ #mast .menus select,#dateLabel .smallDate{font-size:12px}
+ #mast .finder:not(:focus-within){width:101px}
+ #mast .menus #dateLabel{min-width:58px;max-width:58px}
+ #mast .menus label:first-child{min-width:66px}
+}
+@media(max-width:339px){
+ #mast .finder:not(:focus-within){width:91px}
+ #mast .finder>svg{width:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{display:block;background:white;color:black;height:auto;overflow:visible}#mast,#drawer,#corner,#measure,#leave,#badge,#credit{display:none!important}#stage{width:100%;height:65vh;break-inside:avoid}#printDetail{display:block!important;white-space:pre-wrap;font:13px/1.6 Georgia;margin-top:12px}}

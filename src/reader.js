@@ -66,7 +66,57 @@ function open(world,art){
  const fields=adapter.layers,groups=world.groups||[];
  for(const g of [...fields,...groups])visible[g.id]=extra.has(g.id)||(!hidden.has(g.id)&&g.visible!==false);
  const onMap=(p)=>!p.layer||visible[p.layer]!==false;
+ // The introduction leaves the chart's size, fit and journey draft intact.
+ // Deep links bypass it even when the browser disallows persistent storage.
+ const welcomeKey='atlas.welcome.v1.'+location.pathname;
+ function welcomeDismiss(focus=false){
+  if($('welcome').hidden)return;
+  $('welcome').hidden=true;
+  try{localStorage.setItem(welcomeKey,'1')}catch{}
+  if(focus)$('chart').focus()
+ }
+ function welcomeTools(host){
+  const again=button(host,'Atlas introduction',()=>{
+   display('');$('welcome').hidden=false;$('welcome').scrollTop=0;$('welcomeClose').focus()
+  });
+  again.id='welcomeOpen';again.setAttribute('aria-controls','welcome')
+ }
+ function welcomeSetup(){
+  const config=catalog.welcome;
+  if(!config)return;
+  const box=$('welcome'),entries=config.maps||[];
+  const reference=entries.find(m=>m.id===current.id)?.reference;
+  if(reference&&world.eras.length===1)$('series').textContent=reference;
+  $('welcomeTitle').textContent=config.title||catalog.title;
+  $('welcomeIntro').textContent=config.intro||'';
+  $('welcomeWarning').textContent=config.warning||'';
+  for(const entry of entries){
+   const map=catalog.maps.find(m=>m.id===entry.id);
+   if(!map)continue;
+   const choice=button($('welcomeMaps'),'',()=>{
+    welcomeDismiss(true);
+    if(current.id!==map.id)navigate('?map='+encodeURIComponent(map.id))
+   });
+   choice.dataset.map=map.id;
+   if(current.id===map.id)choice.setAttribute('aria-current','true');
+   if(entry.image){
+    const img=append(choice,'img');img.alt='';img.src=entry.image
+   }
+   const text=append(choice,'span');
+   append(text,'strong',entry.title||map.name);
+   if(entry.note)append(text,'span',entry.note)
+  }
+  $('welcomeClose').onclick=()=>welcomeDismiss(true);
+  $('search').addEventListener('focus',()=>welcomeDismiss());
+  $('chart').addEventListener('pointerdown',()=>welcomeDismiss());
+  $('chart').addEventListener('wheel',()=>welcomeDismiss(),{passive:true});
+  $('chart').addEventListener('keydown',e=>{if(e.key!=='Tab')welcomeDismiss()});
+  if(location.search||location.hash||document.activeElement===$('search'))return;
+  try{if(localStorage.getItem(welcomeKey))return}catch{}
+  box.hidden=false
+ }
  function navigate(target){
+  welcomeDismiss();
   const next=new URL(target,location.href);
   if(next.pathname===location.pathname&&next.origin===location.origin&&catalog.maps.some(m=>m.id===next.searchParams.get('map'))){
    try{
@@ -98,7 +148,8 @@ function open(world,art){
    alternate:p.available[0]
   }));
   const labels=world.labels||[];
-  const items=fields.flatMap(l=>l.features?.filter(f=>f.id&&f.name)||[]);
+  // Named paths need their parent layer in search, even when it is hidden.
+  const items=fields.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
   index=new Map([...sites,...labels,...items,...(world.notes||[]),...missing].filter(r=>r.id).map(r=>[r.id,r]));
   scene={bounds:world.bounds,tiles:art.tiles,layers:fields,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
   const shortcuts=$('shortcuts');shortcuts.replaceChildren();
@@ -111,14 +162,20 @@ function open(world,art){
   }
  }
  function display(next){
+  welcomeDismiss();
   if(connections){connections=false;renderTrip(trip)}
   active=next;
   for(const id of panels)$(id).hidden=id!==next;
   $('section').textContent=titles[next]||'';
   $('drawer').hidden=!next;$('drawer').scrollTop=0;
   document.querySelectorAll('[data-panel]').forEach(n=>n.setAttribute('aria-expanded',String(n.dataset.panel===next)));
-  if(next!=='place'){selected=null;renderer.setSelection(null)}
+  if(next==='options')tools();
+  else if(next!=='place'){selected=null;renderer.setSelection(null)}
   refreshDrawing();updateScale(renderer.getView())
+ }
+ function closePanel(){
+  if(active==='options'&&selected)inspect(selected,false);
+  else display('')
  }
  function refreshDrawing(){
   renderer.setDrawing(active==='travel'&&planner?.mode==='draw',points=>planner.draw(points))
@@ -163,11 +220,16 @@ function open(world,art){
   fit(b||world.bounds,active==='travel'&&!!b)
  }
  function changeEra(y,fromTrip=false){
+  welcomeDismiss();
   const unavailable=index.get(selected)?.alternate;
-  era=y;$('era').value=era;prepare();
+  era=y;$('era').value=era;reflectDate();prepare();
   if(!fromTrip)planner.setEra(era);
   renderer.setScene(scene);renderer.setLayers(visible);
-  if(selected&&index.has(selected))inspect(selected,!!unavailable);
+  if(active==='options'){
+   if(!index.has(selected)){selected=null;renderer.setSelection(null)}
+   display('options')
+  }
+  else if(selected&&index.has(selected))inspect(selected,!!unavailable);
   else if(active==='place'){display('');flash('This place is unavailable at the selected date.')}
   if($('search').value)find()
  }
@@ -224,6 +286,19 @@ function open(world,art){
   if(shield){const im=append(box,'img',null,'shield');im.src=shield;im.alt=p.holder||'Heraldry'}
   append(box,'h2',p.name);
   append(box,'p',[p.kind,p.region,dates[era]].filter(Boolean).join(' · '),'meta');
+  const hideLayer=!onMap(p),hideName=!flags.showLabels&&(
+   world.labels?.includes(p)||(!flags.showPins&&!flags.showIcons&&scene.places.includes(p))
+  );
+  if(!p.unplaced&&(hideLayer||hideName)){
+   const layer=[...groups,...fields].find(g=>g.id===p.layer);
+   const names=[hideLayer&&(layer?.name||p.layer),hideName&&'Names'].filter(Boolean);
+   append(box,'p','Hidden by your layer settings · '+names.join(', '),'note');
+   button(box,'Show on map',()=>{
+    if(hideLayer)visible[p.layer]=true;
+    if(hideName)flags.showLabels=true;
+    prepare();renderer.setScene(scene);renderer.setLayers(visible);switches();inspect(id)
+   },true)
+  }
   if(icon&&p.symbol!=='dot'&&p.preview!==false){
    const im=append(box,'img',null,'artwork');if(!move)im.onload=()=>reveal(p);im.src=icon;im.alt=p.name
   }
@@ -264,14 +339,18 @@ function open(world,art){
   if(scene.places.some(q=>q.id===id)&&p.route!==false)button(box,'Add to journey',()=>{
    display('travel');if(planner.add(id))frameTrip(planner.trip)
   });
+  button(box,'Copy view link',share);
+  if(world.correction!==false)button(box,'Suggest a correction',()=>{
+   display('options');const d=$('correction');d.open=true;
+   d.querySelector('textarea').focus();d.scrollIntoView({block:'nearest'})
+  });
   const links=[...(p.links||[]),...(p.sources||[])];for(const [name,url] of links)link(box,name,url);
   if(world.evidence&&!links.length)link(box,'Sources and methods',world.evidence);
-  button(box,'Copy view link',share);
   display('place');
   if(!move)reveal(p);
   if(move&&!p.unplaced){
    $('region').value='';
-   if(p.bounds)fit(p.bounds,true);
+   if(p.bounds||p.points?.length)fit(p.bounds||boundsOf(p.points),true);
    else if(Number.isFinite(p.x)){
     const v=renderer.getView();
     center(p,Math.max(v.zoom,p.zoom||world.placeZoom||6,p.minZoom||1))
@@ -377,11 +456,17 @@ function open(world,art){
   }
   return address.href
  }
- async function share(){
-  const s=url();
-  try{await navigator.clipboard.writeText(s);flash(location.protocol==='file:'?'View copied for this local atlas.':'View link copied.')}
+ function share(){
+  return copyText(url(),location.protocol==='file:'?'View copied for this local atlas.':'View link copied.')
+ }
+ async function copyText(s,message,report=false){
+  try{await navigator.clipboard.writeText(s);flash(message)}
   catch{
-   const i=$('copy').querySelector('input');i.value=s;$('copy').showModal();i.select()
+   const dialog=$('copy'),i=element(report?'textarea':'input');
+   dialog.querySelector('h2').textContent=report?'Copy this report':'Copy this view';
+   i.readOnly=true;i.value=s;i.setAttribute('aria-label',report?'Correction report':'View address');
+   if(report){i.rows=10;i.className='atlasField'}
+   dialog.querySelector('input,textarea').replaceWith(i);dialog.showModal();i.select()
   }
  }
  function printMap(t){
@@ -391,40 +476,75 @@ function open(world,art){
  function present(on){
   document.body.classList.toggle('present',on);$('leave').hidden=!on;display('');renderer.resize();$('chart').focus()
  }
+ const drafts=new Map();
  function tools(){
-  const box=$('options');
+  const box=$('options'),p=index.get(selected),date=dates[era]||era;
+  box.replaceChildren();
+  append(box,'p',[world.name,date,p?.name].filter(Boolean).join(' · '),'meta');
   button(box,'Copy view link',share,true);
+  append(box,'p','View links include the date, layers and selected place. Share a journey separately under Journey → Save, open or export.','note');
+  if(location.protocol==='file:')append(box,'p','Local links include the folder path and require the same files at that location.','note');
+  if(world.correction!==false){
+   const d=append(box,'details');d.id='correction';append(d,'summary','Suggest a correction');
+   const key=JSON.stringify([era,selected]);
+   append(d,'p',p?p.name+' · '+date:'Map view · '+date,'meta');
+   const field=append(d,'textarea',null,'atlasField');field.rows=4;field.maxLength=2800;field.placeholder='Change and supporting reference';field.setAttribute('aria-label',field.placeholder);
+   field.value=drafts.get(key)||'';
+   field.oninput=()=>field.value?drafts.set(key,field.value):drafts.delete(key);
+   function report(){
+    if(!field.value.trim()){field.focus();flash('Describe the correction first.');return}
+    const loc=new URL(url());
+    // Keep local usernames and directory paths out of editor reports.
+    const address=loc.protocol==='file:'?'index.html'+loc.search:loc.href;
+    return [
+     'Map · '+world.name+' ['+current.id+'] · '+world.version,
+     'Date · '+date+' ['+era+']',
+     p?'Entry · '+p.name+' ['+p.id+']':'Map view',
+     [p?.kind,p?.region,p?.holder,p?.confidence].filter(Boolean).join(' · '),
+     'View · '+address,
+     '\nCorrection and reference\n'+field.value.trim()
+    ].filter(Boolean).join('\n')
+   }
+   button(d,'Copy report',()=>{
+    const text=report();if(text)copyText(text,'Report copied. Send it to the atlas editors.',true)
+   },true);
+   button(d,'Save report',()=>{
+    const text=report();if(!text)return;
+    const a=element('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='atlas-note.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+   });
+   append(d,'p','Paste the report into a message to the atlas editors or attach the saved file. Nothing is sent automatically.','note');
+   if(world.correction?.url)link(d,world.correction.title||'Contact the editors',world.correction.url)
+  }
   button(box,'Presentation mode',()=>present(true));
   button(box,'Print map / PDF',()=>printMap(trip));
+  if(catalog.welcome)welcomeTools(box);
   button(box,'Map sources and guide',instruct);
-  for(const [text,u] of world.links||[])link(box,text,u);
-  if(world.correction!==false){
-   const d=append(box,'details');append(d,'summary','Suggest a correction');
-   const field=append(d,'textarea',null,'atlasField');field.rows=4;field.maxLength=2800;field.placeholder='Change and supporting reference';field.setAttribute('aria-label',field.placeholder);
-   button(d,'Save report',()=>{
-    if(!field.value.trim())return field.focus();
-    const loc=new URL(url());
-    const report=[world.name,dates[era]||era,location.protocol==='file:'?'index.html'+loc.search:loc.href,field.value].join('\n');
-    const a=element('a');a.href=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));a.download='atlas-note.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
-   });
-   append(d,'p','The file includes this view. Nothing is sent to the editors automatically.','note')
-  }
+  for(const [text,u] of world.links||[])link(box,text,u)
  }
- $('heading').textContent=world.name;document.title=world.name+' · '+catalog.title;
- $('series').textContent=catalog.title;
+ $('heading').textContent=world.name;document.title=catalog.title.startsWith(world.name+' · ')?catalog.title:world.name+' · '+catalog.title;
+ $('series').textContent=catalog.welcome?.series||catalog.title;
  $('region').add(new Option('All regions',''));
  for(const v of world.views||[])$('region').add(new Option(v.name,v.id));
  $('region').onchange=()=>stepView($('region').value);
  for(const e of world.eras)$('era').add(new Option(dates[e]||e,e));
+ // Only abbreviate the closed mobile control. Retain the descriptive labels
+ // in the native option list and for assistive technology.
+ const shortDate=append($('dateLabel'),'span','','smallDate');
+ shortDate.setAttribute('aria-hidden','true');
+ const reflectDate=()=>{shortDate.textContent=world.compactEraNames?.[era]||dates[era]||era};
+ reflectDate();
+ const narrow=matchMedia('(max-width: 430px)');
+ const shortenRegion=()=>{$('region').options[0].textContent=narrow.matches?'All':'All regions'};
+ narrow.addEventListener('change',shortenRegion);shortenRegion();
  $('era').value=era;$('era').onchange=()=>changeEra($('era').value);$('dateLabel').hidden=world.eras.length===1;
  $('title').onclick=$('credit').onclick=instruct;
  $('fit').onclick=()=>stepView('');
- $('plus').onclick=()=>renderer.zoomAt(1.55,undefined,undefined,true);
- $('minus').onclick=()=>renderer.zoomAt(1/1.55,undefined,undefined,true);
+ $('plus').onclick=()=>{welcomeDismiss();renderer.zoomAt(1.55,undefined,undefined,true)};
+ $('minus').onclick=()=>{welcomeDismiss();renderer.zoomAt(1/1.55,undefined,undefined,true)};
  $('leave').onclick=()=>present(false);
- $('close').onclick=()=>display('');
+ $('close').onclick=closePanel;
  $('hideComparison').onclick=()=>$('compare').close();
- for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>display(active===b.dataset.panel?'':b.dataset.panel);
+ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>active===b.dataset.panel?closePanel():display(b.dataset.panel);
  $('search').oninput=find;
  $('search').onkeydown=$('matches').onkeydown=e=>{
   const first=$('matches').querySelector('button');
@@ -441,7 +561,8 @@ function open(world,art){
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){
-   if(document.body.classList.contains('present'))present(false);else display('')
+   if(!$('welcome').hidden){welcomeDismiss(true);return}
+   if(document.body.classList.contains('present'))present(false);else closePanel()
   }
   if(e.target.matches('input,select,textarea,button'))return;
   if(e.key==='/'){e.preventDefault();$('search').focus()}
@@ -454,7 +575,8 @@ function open(world,art){
  });
  renderer.setLayers(visible);
  planner=AtlasTravel.mount($('travel'),world,{era,onChange:renderTrip,onFit:frameTrip,onMode:refreshDrawing,onPrint:printMap,onEra:y=>changeEra(y,true)});
- tools();switches();display('');
+ switches();display('');
+ welcomeSetup();
  if(saved?.draft){
   try{
    planner.restoreDraft(saved.draft,era);

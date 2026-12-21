@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const combine=require('./packs.js');
 const files=['packs.js','roads.js','renderer.js','travel.js','travel.css','reader.js','reader.css'];
-function build({outDir,title='Atlas',maps}){
+function build({outDir,title='Atlas',maps,welcome}){
  const used=new Set();
  if(!Array.isArray(maps)||!maps.length)throw Error('Supply a map');
  const data=new Map();
@@ -33,9 +33,16 @@ function build({outDir,title='Atlas',maps}){
     .map(p=>[p.id,p.dates?.[world.defaultEra]?.name||p.name,p.kind,p.aliases||[]]):[];
   return {id,name:world.shortName||name,search,world:script('data/'+id+'.world.js','atlasWorld',world),art:script('data/'+id+'.art.js','atlasArt',art)}
  })};
+ if(welcome){
+  if(!welcome.title||!Array.isArray(welcome.maps)||welcome.maps.length!==maps.length||
+     new Set(welcome.maps.map(m=>m.id)).size!==maps.length||
+     welcome.maps.some(m=>!m.title||!catalog.maps.some(v=>v.id===m.id)))throw Error('Welcome cards must match the volumes');
+  catalog.welcome=welcome
+ }
  script('catalog.js','atlasCatalog',catalog);
  for(const f of files)data.set('engine/'+f,fs.readFileSync(path.join(__dirname,f)));
- data.set('index.html',fs.readFileSync(path.join(__dirname,'reader.html')));
+ const titleText=String(title).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ data.set('index.html',fs.readFileSync(path.join(__dirname,'reader.html'),'utf8').replace('<title>Atlas</title>',()=>'<title>'+titleText+'</title>'));
  for(const [name,bytes] of data){
   const dest=path.resolve(outDir,name);
   if(dest===path.join(__dirname,path.basename(name)))throw Error('Choose a separate output directory');

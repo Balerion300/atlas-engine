@@ -7,10 +7,13 @@
 !/examples/
 /examples/*
 !/examples/glass-coast/
+!/examples/ink-terrain/
+**/__pycache__/
 **/node_modules/
 *.webp
 *.png
 *.jpg
 *.svg
+!/examples/ink-terrain/terrain.svg
 *.zip
 *.env
