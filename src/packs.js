@@ -9,6 +9,7 @@ function combinePacks(world,art){
  };
  check(world,'world');check(art,'art');
  if(art.world!==world.id||art.worldVersion!==world.version)bad('Incompatible world and art versions');
+ if(art.sheet!=null&&(typeof art.sheet!=='string'||!art.sheet.trim()||art.tiles))bad('Choose one base sheet image or a tile set');
  if(!Array.isArray(world.eras)||!world.eras.length||world.eras.some(e=>!key(e))||
     new Set(world.eras).size!==world.eras.length||!world.eras.includes(world.defaultEra))bad('Invalid eras');
  if(world.milesPerUnit!==null&&(!Number.isFinite(world.milesPerUnit)||world.milesPerUnit<=0))bad('Invalid scale');

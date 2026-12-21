@@ -113,6 +113,16 @@ def validate_source(folder, files):
     run(folder, 'node', 'starter.cjs')
     require((folder / 'starter-reader/index.html').is_file(), 'Tutorial reader missing')
     ElementTree.parse(folder / 'starter-proof.svg')
+    project = folder.parent / 'bell-island'
+    run(folder, 'node', 'scripts/atlas.cjs', 'init', str(project))
+    run(folder, 'node', 'scripts/atlas.cjs', 'check', str(project), '--json')
+    run(folder, 'node', 'scripts/atlas.cjs', 'build', str(project), '--json')
+    require((project / 'dist/map.svg').read_bytes() == (folder / 'starter-proof.svg').read_bytes(),
+            'Bell Island starter and tutorial proofs differ')
+    for kind in ('art', 'world'):
+        name = f'data/bell-island.{kind}.js'
+        require((project / 'dist' / name).read_bytes() == (folder / 'starter-reader' / name).read_bytes(),
+                'Bell Island starter and tutorial differ in ' + kind)
     run(folder, 'node', DEMO + 'build.cjs')
 
 

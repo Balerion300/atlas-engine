@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const combine=require('./packs.js');
 const files=['packs.js','roads.js','renderer.js','travel.js','travel.css','reader.js','reader.css'];
-function build({outDir,title='Atlas',maps,welcome}){
+function compile({title='Atlas',maps,welcome}){
  const used=new Set();
  if(!Array.isArray(maps)||!maps.length)throw Error('Supply a map');
  const data=new Map();
@@ -58,6 +58,10 @@ function build({outDir,title='Atlas',maps,welcome}){
  data.set('engine/LICENSE',fs.readFileSync(path.join(__dirname,'../LICENSE')));
  const titleText=String(title).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  data.set('index.html',fs.readFileSync(path.join(__dirname,'reader.html'),'utf8').replace('<title>Atlas</title>',()=>'<title>'+titleText+'</title>'));
+ return {catalog,data}
+}
+function build({outDir,...options}){
+ const {catalog,data}=compile(options);
  for(const [name,bytes] of data){
   const dest=path.resolve(outDir,name);
   if(dest===path.join(__dirname,path.basename(name)))throw Error('Choose a separate output directory');
@@ -67,3 +71,4 @@ function build({outDir,title='Atlas',maps,welcome}){
  return catalog
 }
 module.exports=build;
+module.exports.compile=compile;

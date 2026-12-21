@@ -152,6 +152,10 @@ function exportSVG(world,art={},options={}){
  }
  const [l,t,w,h]=bounds;
  layer('paper','Sea and paper','<rect'+attrs({x:l,y:t,width:w,height:h,fill:s.ocean})+'/>');
+ if(art.sheet){
+  const [x,y,width,height]=world.bounds;
+  layer('sheet','Base sheet','<image'+attrs({x,y,width,height,'xlink:href':art.sheet,preserveAspectRatio:'none'})+'/>')
+ }
  for(const field of join?.layers||world.layers||[]){
   const nodes=[];
   for(const f of field.features||[]){

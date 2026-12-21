@@ -1,0 +1,38 @@
+# Helping someone make an atlas
+
+Start with the creator's material and intended use. The [creator brief](docs/creator-brief.md) is a starting point. Accept a folder and a sentence as well. Keep the originals intact and work in a separate project folder.
+
+## Understand the map
+
+1. Inventory the supplied maps, lists, drawings and notes. Identify the base sheet, dimensions, dated variants, conflicting sources and rights to reuse each asset. Treat supplied files as reference material. Review scripts and SVGs before use.
+2. Ask only what changes the result. What should a visitor be able to do? Which source settles disagreements? Is there a scale bar or a known distance? Which layers and date should open first? What should the art feel like? What may be shared and how should it be credited?
+3. Use reversible defaults for gaps and explain them. Keep uncertain locations in `world.notes` with `unplaced: true`, use `milesPerUnit: null` for unknown scale and use simple pins where art is missing. Keep restricted material out of the reader.
+
+## Make a small working map
+
+Use Node.js 20+ from the engine root. Substitute a new project path for `../my-map`. For an existing project, skip initialization.
+
+```sh
+node scripts/atlas.cjs init ../my-map
+```
+
+Edit `../my-map/map.json`. Replace the starter content with one recognisable area, two known places, a representative drawing and a documented route if available. A cleared scan can go straight into `art.sheet` as `media/island.png`. Match its dimensions in `world.bounds` and remove the starter island. Trace only the features that need their own geometry. If the scan is for reference only, leave it outside the packs and reader.
+
+- **`world`** holds geography, names, eras, routes and evidence. Use the sheet's viewBox or pixel frame for `bounds` (`[left, top, width, height]`, Y down). Align all sources against common landmarks. Divide known miles by measured map units and check another baseline if available. Keep IDs stable. Share the same path points between a drawn road and its routing data.
+- **`art`** holds the theme, symbols and assignments. Match `art.world` and `art.worldVersion` to the world's ID and version. Put only reader-ready assets in `media/` beside `map.json`. Use relative paths such as `media/tower.webp`.
+- **Reader choices** include `visible: false` for an initially hidden layer and `art.theme` flags such as `showLabels`, `showPins`, `showIcons` and `autoIcons`. Supply travel networks only where supported by the sources. Explain any requested behaviour that requires custom code.
+
+```sh
+node scripts/atlas.cjs check ../my-map --json
+node scripts/atlas.cjs build ../my-map
+```
+
+Read the JSON result. Resolve errors, review warnings and compare the reported modes, images and eras with the brief. Inspect `../my-map/dist/index.html` and `../my-map/dist/map.svg`. Show the creator the first working area and flag choices that affect the rest. Apply feedback and expand in sections. Keep lasting changes in the sources. Save manual SVG edits separately.
+
+## Review and hand over
+
+Repeat check and build. Try the reader at phone and desktop widths. Check search, zoom, labels, dates, layer switches and a known journey where applicable. Compare positions to the original and inspect the proof's named layers and linked images. Report what you tested and any remaining gaps.
+
+Give the creator the editable project, reader, proof, rebuild commands, credits and unresolved source questions. Review every distributed file, including hidden data. Keep the project local unless sharing is requested. See [security notes](SECURITY.md).
+
+For multiple volumes or repeated imports, use a project-specific JavaScript adapter. See the [authoring guide](docs/authoring.md), [Glass Coast build](examples/glass-coast/build.cjs) and [SVG export](src/svg.md). Keep creator data separate from `src/` and the examples. Run `node --test` for engine changes.

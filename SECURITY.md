@@ -2,7 +2,7 @@
 
 Use the repository’s **Security → Report a vulnerability** option when available. If it is unavailable, contact the repository owner privately or open a public issue asking for a private reporting channel. Keep the details of the issue out of that public request.
 
-Include the revision, operating system, browser or Node version, likely impact and minimal steps using an invented world. Remove credentials, private URLs, map files and identifying paths. The current development branch is the target for fixes during the release candidate period.
+Include the revision, operating system, browser or Node version, likely impact and minimal steps using an invented world. Remove credentials, private URLs, map files and identifying paths. Fixes target the current main branch.
 
 ## Trust boundaries
 

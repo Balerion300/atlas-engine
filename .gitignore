@@ -4,6 +4,7 @@
 !/.gitattributes
 !/.github/
 !/.github/workflows/
+!/AGENTS.md
 !/LICENSE
 !/LICENSES/
 !/CREDITS.md
@@ -18,6 +19,7 @@
 !/tests/
 !/examples/
 /examples/*
+!/examples/bell-island/
 !/examples/glass-coast/
 !/examples/ink-terrain/
 **/__pycache__/

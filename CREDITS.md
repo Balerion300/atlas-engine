@@ -14,7 +14,7 @@ The contributors offer the following original content under [Creative Commons At
 | --- | --- |
 | The Glass Coast | Fictional world, names, descriptions, map geometry, routes, palettes, drawings and symbols in `examples/glass-coast/` and the editable map in `docs/glass-coast.svg` |
 | Terrain in ink | The specimen sheet in `examples/ink-terrain/terrain.svg` and the supplied terrain designs reproduced by the generator |
-| Bell Island | Fictional geography, description, routes and drawings embedded in the [authoring tutorial](docs/authoring.md) |
+| Bell Island | Fictional geography, descriptions, routes and drawings in the [starter project](examples/bell-island/map.json), copies made by `init` and the [authoring tutorial](docs/authoring.md) |
 
 In a mixed file, the example map data and artwork have the Creative Commons licence and the executable logic has the MIT licence. The engine can also display entirely independent work. You choose the terms for your own original material. Check the rights and credit instructions for anything you import.
 

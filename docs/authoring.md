@@ -2,9 +2,33 @@
 
 Start with two known places and one route between them. Once the positions, route length and printed labels agree, you have a useful baseline for adding more detail. You can change the drawings at any point without moving a single stop.
 
+## Start with an existing image
+
+Follow the [three commands in the README](../README.md#bring-your-own-map) to make a local project. Open the [starter JSON](../examples/bell-island/map.json) in a text editor. Your own copy lives in `../my-map/map.json`. All commands run from the engine directory.
+
+1. Put a reader-ready copy of the image in `../my-map/media/`. For a 2400 × 1600 scan, set `"sheet": "media/coast.png"` in `art` and `"bounds": [0, 0, 2400, 1600]` in `world`. The image fills those bounds. A mismatched aspect ratio stretches it. A sheet remains one linked image on a separate Inkscape layer. Use vector features for individually editable terrain.
+2. Replace the starter geography, names, dates, symbols and credits. Start with `world.layers: []` if the scan supplies all the terrain. Remove `roads` and `roadRules` until you trace a route. Use matching `world.id` and `art.world`. Keep at least one place. A point 300 pixels from the left and 550 from the top has `"x": 300, "y": 550`. Set `milesPerUnit` to `null` until you have a scale.
+3. Use a simple pin for now by clearing `art.defaults`, `art.byPlace` and `art.symbols` to `{}`. For a drawing, add `"beacon": {"url":"media/light.webp","width":160,"height":200}` to `art.symbols`. Add `"tower": "beacon"` to `art.defaults`. Check the image anchor at whole-map and street scales.
+4. Run check and build again. Keep the whole `dist/` folder together. Rebuilding checks `.atlas-output.json` beside your project and stops if a generated file has changed or a new file appears in `dist/`. Save hand edits elsewhere. Move an old reader aside to start with a clean output folder.
+
+The CLI accepts local PNG, JPEG, WebP and self-contained SVG images under `media/`. Use short filenames with letters, digits, hyphens or underscores and match case exactly. It copies the base sheet and images declared in the symbol library, including alternate artwork. Remove unused definitions before sharing. Leave reference-only files outside the project. For a very large sheet, use the [tile baker](../src/baking.md) and a JavaScript adapter.
+
+### Turn a request into settings
+
+| What the creator wants | What to set or check |
+| --- | --- |
+| Find the harbour by a second name | Add `"aliases": ["Old Landing"]` to the place. Test both searches. |
+| Show the earlier settlement | Set `world.defaultEra` and change the name in `dates[era]`. Use `art.byPlace[id][era]` for its drawing. |
+| Keep names on, reveal illustrations at closer zoom | Set `showLabels`, `showIcons` and `autoIcons` to true in `art.theme`. Try `"iconMinZoom": 3` on a place. A selected place can reveal its art sooner. |
+| Let readers switch off the route lines | Give the layer an ID and name. Set `"visible": false` to start hidden. The router uses `world.roads` independently. |
+| Keep positions uncertain | Put an unlocated entry in `world.notes` with `"unplaced": true`. Record evidence and confidence separately. |
+| Estimate journeys at local speeds | Set a positive scale and override rates such as `"travelRates": {"foot": 16, "horse": 32}` in miles per day. Test both directions. |
+
+`check --json` returns the world ID, place count, layer IDs, available dates, journey modes, images and warnings. An error returns `ok: false`, an `errors` array and exit status 1. Check also runs the compiler, journey setup and SVG export in memory. It cannot verify historical accuracy, licence terms, image decoding or whether labels fit a phone screen. Compare the rendered result with the sources.
+
 ## A working island in one file
 
-Use Node.js 20 or newer. Save this as `starter.cjs` at the root of your engine checkout. Reserve `starter-reader/` and `starter-proof.svg` for generated output. Running the script again replaces the generated files.
+For automated imports or multiple volumes you can build the same Bell Island example in JavaScript. Use Node.js 20 or newer. Save this as `starter.cjs` at the root of your engine checkout. Reserve `starter-reader/` and `starter-proof.svg` for generated output. Running the script again replaces the generated files.
 
 ```js
 const fs = require('node:fs');

@@ -2,13 +2,29 @@
 
 Make an illustrated map that readers can explore in a browser and artists can edit in Inkscape. Keep places and routes in a **world pack** and supply the look of the map in an **art pack**. Change the illustrations without moving a single settlement.
 
-**0.1.0-rc.1** · [Build your first map](docs/authoring.md) · [Code and artwork licences](CREDITS.md) · [Release notes](CHANGELOG.md)
+**0.1.0** · [Download the offline demo](https://github.com/Balerion300/atlas-engine/releases/download/v0.1.0/glass-coast-0.1.0.zip) · [Download the engine](https://github.com/Balerion300/atlas-engine/releases/download/v0.1.0/atlas-engine-0.1.0.zip) · [Credits and licences](CREDITS.md) · [Release notes](CHANGELOG.md)
 
 [![The Glass Coast, with four settlements, a mountain road, Lantern Brook and a sea passage](docs/glass-coast.svg)](docs/glass-coast.svg)
 
 *The Glass Coast* © 2026 Atlas Engine contributors · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open the SVG in Inkscape to edit the named layers.
 
-Atlas Engine is a code-based toolkit. It creates a browser reader and layered artwork from supplied data. Use JavaScript or a coding assistant to assemble a new map. The [Bell Island tutorial](docs/authoring.md) includes a complete example and a brief you can give an assistant.
+## Bring your own map
+
+Give your coding agent the engine folder, a map and the [creator brief](docs/creator-brief.md). A short request works too.
+
+> Read AGENTS.md. Use my island map and harbour drawings to make an offline atlas. Let readers search by the old names and follow the coast road. Show me the harbour and the beacon first. Keep the original files untouched.
+
+The [agent instructions](AGENTS.md) cover questions about sources and behaviour, a small working preview and the final handoff. An existing image can form the base sheet with searchable places, journeys and new drawings above it. The creator or agent identifies the places and traces the routes.
+
+To try it yourself, extract the engine ZIP, open a terminal in the engine folder and use Node.js 20 or newer. No installation of packages is required.
+
+```sh
+node scripts/atlas.cjs init ../my-map
+node scripts/atlas.cjs check ../my-map --json
+node scripts/atlas.cjs build ../my-map
+```
+
+Open `../my-map/dist/index.html`. The starter island has two dates and a road that measures 34 miles. Edit `../my-map/map.json`, put approved images in `media/`, then repeat check and build. Open `dist/map.svg` in Inkscape. The [authoring guide](docs/authoring.md) walks through an existing map, a new drawing and a full JavaScript adapter.
 
 ## Run the example
 

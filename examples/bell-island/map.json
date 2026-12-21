@@ -1,0 +1,148 @@
+{
+  "world": {
+    "schema": 1,
+    "id": "bell-island",
+    "version": "1.0.0",
+    "name": "Bell Island",
+    "bounds": [
+      0,
+      0,
+      500,
+      340
+    ],
+    "milesPerUnit": 0.1,
+    "eras": [
+      "survey",
+      "watch"
+    ],
+    "defaultEra": "watch",
+    "eraNames": {
+      "survey": "First survey",
+      "watch": "The new watch"
+    },
+    "places": [
+      {
+        "id": "bell",
+        "name": "Bell Quay",
+        "kind": "port",
+        "x": 100,
+        "y": 220,
+        "description": "Fishing boats shelter in a small cove along the western shore."
+      },
+      {
+        "id": "hill",
+        "name": "Watch Hill",
+        "kind": "tower",
+        "x": 400,
+        "y": 220,
+        "dates": {
+          "survey": {
+            "name": "Bare Hill",
+            "kind": "hill",
+            "description": "A cairn marks the summit."
+          },
+          "watch": {
+            "description": "A beacon warns ships of the reef."
+          }
+        }
+      }
+    ],
+    "roads": {
+      "Ridge road": [
+        [100, 220],
+        [250, 140],
+        [400, 220]
+      ]
+    },
+    "roadRules": {
+      "sites": {
+        "Ridge road": [
+          "bell",
+          "hill"
+        ]
+      }
+    },
+    "layers": [
+      {
+        "id": "island",
+        "name": "Shore",
+        "features": [
+          {
+            "d": "M100 220 Q25 155 116 96 T300 75 Q462 86 451 222 Q332 319 163 275 Z",
+            "style": {
+              "fill": "$land",
+              "stroke": "$ink",
+              "width": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "roads",
+        "name": "Roads",
+        "features": [
+          {
+            "points": [
+              [100, 220],
+              [250, 140],
+              [400, 220]
+            ],
+            "style": {
+              "stroke": "$accent",
+              "width": 2,
+              "dash": [6, 4]
+            }
+          }
+        ]
+      }
+    ],
+    "credits": [
+      "Bell Island © 2026 Atlas Engine contributors · CC BY 4.0"
+    ],
+    "links": [
+      [
+        "CC BY 4.0",
+        "https://creativecommons.org/licenses/by/4.0/"
+      ],
+      [
+        "Source",
+        "https://github.com/Balerion300/atlas-engine"
+      ]
+    ]
+  },
+  "art": {
+    "schema": 1,
+    "id": "bell-ink",
+    "version": "1.0.0",
+    "world": "bell-island",
+    "worldVersion": "1.0.0",
+    "theme": {
+      "ocean": "#94bdc8",
+      "land": "#efe0b3",
+      "ink": "#293d41",
+      "accent": "#a94726"
+    },
+    "defaults": {
+      "port": "boat",
+      "tower": "beacon"
+    },
+    "byPlace": {
+      "hill": {
+        "survey": "cairn"
+      }
+    },
+    "symbols": {
+      "boat": [
+        "M-23 -13 H23 L13 -5 H-13 Z M0 -13 V-37 L-19 -16 H0",
+        "M4 -34 L18 -16 H4 Z"
+      ],
+      "cairn": [
+        "M-18 -5 L-12 -14 H12 L18 -5 Z M-9 -14 L-5 -21 H5 L9 -14 Z"
+      ],
+      "beacon": [
+        "M-12 -5 L-8 -28 H8 L12 -5 Z",
+        "M-14 -28 L0 -40 L14 -28 Z"
+      ]
+    }
+  }
+}

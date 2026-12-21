@@ -1,4 +1,4 @@
-# Preparing a candidate
+# Preparing a release
 
 The release script writes a source ZIP, a ready-to-open Glass Coast ZIP and SHA-256 checksums. Everything stays on the local machine. The package is private in npm and CI has read-only repository access. Neither the workflow nor the packager publishes a release.
 

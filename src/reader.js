@@ -156,7 +156,8 @@ function open(world,art){
   // Named paths need their parent layer in search, even when it is hidden.
   const items=layers.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
   index=new Map([...sites,...labels,...items,...(world.notes||[]),...missing].filter(r=>r.id).map(r=>[r.id,r]));
-  scene={bounds:world.bounds,tiles:art.tiles,layers,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
+  const tiles=art.sheet?{url:art.sheet,maxLevel:0}:art.tiles;
+  scene={bounds:world.bounds,tiles,layers,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
   const shortcuts=$('shortcuts');shortcuts.replaceChildren();
   for(const [region,id] of world.highlights||[]){
    const area=world.views.find(a=>a.id===region),item=index.get(id);
