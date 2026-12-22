@@ -71,6 +71,22 @@ test('adaptive visibility, selection, rank and hit boxes follow the current scen
  h.step();assert.equal(r.pick(560,225),'p');assert.equal(r.pick(500,250),'p');
  r.destroy()
 });
+test('two shoreline marks can share a survey point across zooms and alternate drawings',()=>{
+ const h=host(),art={viewBox:[0,0,50,40],paths:[{d:'M0 0H50V40Z'}]};
+ const sites=[
+  {id:'reedhaven',anchor:[.5,1.02],offset:[0,-6]},
+  {id:'quay',anchor:[.5,0],offset:[0,6]}
+ ].map(p=>({...p,x:100,y:50,icon:'v'}));
+ const r=create(h.canvas,{bounds,places:sites,symbols:{v:{...art,detail:{zoom:4,symbol:'port'}},port:art}});
+ for(const zoom of [1,3.9,4,40])for(const selected of sites){
+  r.setSelection(selected.id);r.setView({x:100,y:50,zoom});h.step();
+  const {x,y}=r.worldToScreen(100,50);
+  assert.equal(r.pick(x,y),selected.id);
+  assert.equal(r.pick(x,y-21),'reedhaven');
+  assert.equal(r.pick(x,y+21),'quay');
+ }
+ r.destroy();
+});
 test('geometry layer toggles and detail thresholds apply to drawing and picking',()=>{
  const h=host(),d='M0 0H200V100H0Z';
  const layers=[{id:'ground',minZoom:2,features:[{id:'island',bounds:[0,0,200,100],style:{fill:'$paper'},d}]}];

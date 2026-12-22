@@ -114,7 +114,27 @@ For sea and river travel, study the [Glass Coast pack](../examples/glass-coast/b
 
 The [editable SVG guide](../src/svg.md) covers embedding original vector symbols for print. For dense scenery, the [tile guide](../src/baking.md) explains how to prepare a browser background with the optional Sharp dependency.
 
+## Check the harbour approach
+
+Build the [Glass Coast](../examples/glass-coast/build.cjs) and search for **Old Quay**. This opens Reedhaven. Follow **Local places** to Spire Hill, then back. Both cards show the approach to the harbour, even on a narrow phone. Each stop keeps its own position for measuring a journey.
+
+```js
+const approach = [80, 154, 340, 270];
+const visits = {
+  reedhaven: {aliases: ['Old Quay'], related: [['Spire Hill', 'spire-hill']], bounds: approach},
+  'spire-hill': {aliases: ['Lantern Watch'], related: [['Reedhaven', 'reedhaven']], bounds: approach}
+};
+```
+
+Merge those fields into the corresponding place records. `bounds` gives the area to show as `[left, top, width, height]`. Each `related` pair supplies the link text and a current entry ID. Use [redirects](redirects.md) for a retired ID. Give genuinely different places separate IDs even if they share an illustration.
+
+- Align a symbol to a quay or gate with `anchor: [0.5, 1]` for the bottom centre, or `[0, 0.5]` for the middle of its left edge. Fractions outside the image can align a landmark beside the pin. A place can override the anchor of its symbol. `offset` nudges the drawing in display units. Both keep the survey coordinates fixed.
+- Add [placement checks](placement.md) to catch changes in distance to another place or a traced road, bank or shore. Check both the pin and its drawing at several zoom levels. [Layered river strokes](rivers.md) keep the banks open where channels meet.
+- Use `dates[era]` for changes in name, aliases, icon or travel eligibility. Set `route: false` to exclude a place from new journey choices in that era. Use `available` on an unplaced note to limit the dates on which it appears in the reader and proof.
+
 ## Assemble a distribution
+
+For a JSON project, use [reader-only builds](reader-only.md) to omit the editable sheet and its separate print assets. Review the files after each build.
 
 - Keep editable source packs and generated readers in separate directories. Pass multiple `{world, art}` objects in `maps` for a catalogue. Give every world its own ID.
 - Use three-part versions such as `1.1.0`. Set the art pack's `world` and `worldVersion` to the exact world it targets. Increment the world version when changing geography. Saved journey imports depend on that version.

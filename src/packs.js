@@ -43,7 +43,19 @@ function combinePacks(world,art){
  const fields=order.map(id=>{
   const layer=layers.find(l=>l.id===id);
   const style=art.layerStyles?.[id];
-  return style?{...layer,style:{...layer.style,...style}}:layer
+  const field=style?{...layer,style:{...layer.style,...style}}:layer;
+  const bands=field.style?.casings;
+  if(bands!=null){
+   if(!Array.isArray(bands))bad('Expected a casings array for '+id);
+   let last=Infinity;
+   for(const band of bands){
+    if(typeof band?.stroke!=='string'||!band.stroke.trim()||
+       !Number.isFinite(band.padding)||band.padding<=0||band.padding>=last)
+     bad('Use a stroke and decreasing positive casing padding for '+id);
+    last=band.padding;
+   }
+  }
+  return field
  });
  const defaultEra=world.defaultEra,scale=world.milesPerUnit;
  function resolve(id,era=defaultEra){

@@ -6,7 +6,8 @@ const {createHash} = require('node:crypto');
 const {compile} = require('../src/build.cjs');
 const exportSVG = require('../src/svg.cjs');
 const travel = require('../src/travel.js');
-const usage = 'node scripts/atlas.cjs <init|check|build> <project-folder> [--json]';
+const usage = 'node scripts/atlas.cjs init <project-folder> [--json]\n' +
+  'node scripts/atlas.cjs <check|build> <project-folder> [--reader-only] [--json]';
 const stat = file => fs.lstatSync(file, {throwIfNoEntry:false});
 const need = (condition, message) => { if (!condition) throw Error(message); };
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -35,7 +36,7 @@ function media(root, name) {
   return fs.readFileSync(file);
 }
 
-function prepare(root) {
+function prepare(root, readerOnly) {
   const file = path.join(root, 'map.json');
   need(stat(file)?.isFile(), 'Expected map.json. Run init on a new folder to get a starter.');
   const {world, art} = read(file);
@@ -45,8 +46,6 @@ function prepare(root) {
   const [left, top, width, height] = world.bounds;
   const point = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
   const line = ps => Array.isArray(ps) && ps.length >= 2 && ps.every(point);
-  const symbol = key => need(key === 'dot' || (typeof key === 'string' && Object.hasOwn(symbols, key)),
-    'Unknown symbol ' + key + '. Define it in art.symbols or use dot.');
   need(!art.tiles, 'Use art.sheet for one image or the JavaScript adapter for tile sets.');
   if (art.sheet) images.add(art.sheet);
   for (const [key, spec] of Object.entries(symbols)) {
@@ -54,27 +53,14 @@ function prepare(root) {
     else if (spec?.url) images.add(spec.url);
     else need((Array.isArray(spec) && spec.length && spec.every(d => typeof d === 'string' && d.trim())) ||
       spec?.paths?.length || spec?.d, 'Expected paths or a local image for art.symbols.' + key);
-    if (spec?.detail) symbol(spec.detail.symbol);
-    if (typeof spec?.svg === 'string' && !spec.svg.trim().startsWith('<')) images.add(spec.svg);
-  }
-  for (const key of Object.values(art.defaults || {})) symbol(key);
-  for (const variants of Object.values(art.byPlace || {})) Object.values(variants).forEach(symbol);
-  for (const [id, variants] of Object.entries(art.shields || {})) {
-    need(world.places.some(p => p.id === id), 'Unknown shield location ' + id);
-    if (typeof variants === 'string') symbol(variants);
-    else for (const [date, key] of Object.entries(variants)) {
-      need(date === '*' || world.eras.includes(date), 'Unknown shield date ' + date + ' for ' + id);
-      symbol(key);
-    }
+    // The alternate print drawing may live only on the editor's machine.
+    // If a reader URL also names that file it remains in the image set.
+    if (!readerOnly && typeof spec?.svg === 'string' && !spec.svg.trim().startsWith('<')) images.add(spec.svg);
   }
   for (const p of [...world.places, ...(world.labels || [])]) {
     need(point([p.x, p.y]), 'Missing coordinates for ' + p.id);
     if (p.x < left || p.x > left+width || p.y < top || p.y > top+height)
       warnings.push(p.id + ' falls outside world.bounds. Check the coordinate system.');
-    for (const variant of [p, ...Object.values(p.dates || {})]) {
-      if (variant.icon) symbol(variant.icon);
-      if (variant.shield) symbol(variant.shield);
-    }
   }
   const layers = [...(world.layers || []), ...(art.layers || [])];
   for (const layer of layers) for (const [i, f] of (layer.features || []).entries()) {
@@ -96,8 +82,9 @@ function prepare(root) {
   need(new Set([...images].map(n => String(n).toLowerCase())).size === images.size,
     'Image filenames must be distinct even without letter case.');
   for (const name of images) data.set(name, media(root, name));
-  data.set('map.svg', exportSVG(world, art, {era:world.defaultEra}));
-  return {data, report:{world:world.id, places:world.places.length, layers:layers.map(l => l.id),
+  if (!readerOnly) data.set('map.svg', exportSVG(world, art, {era:world.defaultEra}));
+  return {data, report:{world:world.id, readerOnly, placementChecks:world.placementChecks?.length ?? 0,
+    places:world.places.length, layers:layers.map(l => l.id),
     eras:world.eras, defaultEra:world.defaultEra, modes:planner.modes, images:[...images], warnings}};
 }
 
@@ -132,21 +119,23 @@ function write(root, data) {
   }
   for (const name of old) if (!data.has(name)) fs.unlinkSync(path.join(dist, name));
   fs.writeFileSync(receipt, JSON.stringify(next, null, 2) + '\n');
-  return {reader:path.join(dist,'index.html'), proof:path.join(dist,'map.svg')};
+  return {reader:path.join(dist,'index.html'), ...(data.has('map.svg') ? {proof:path.join(dist,'map.svg')} : {})};
 }
 
 function main(args) {
-  const json = args.at(-1) === '--json';
-  if (json) args.pop();
+  const json = args.includes('--json');
   if (args.length === 1 && ['--help','-h'].includes(args[0])) return console.log(usage);
-  const [command, folder] = args;
+  const [command, folder, ...flags] = args;
+  const readerOnly = flags.includes('--reader-only');
   try {
-    need(args.length === 2 && folder && ['init','check','build'].includes(command), usage);
+    need(folder && !folder.startsWith('--') && ['init','check','build'].includes(command) &&
+      new Set(flags).size === flags.length &&
+      flags.every(flag => flag === '--json' || (flag === '--reader-only' && command !== 'init')), usage);
     const root = path.resolve(folder);
     let result;
     if (command === 'init') result = init(root);
     else {
-      const {data, report} = prepare(root);
+      const {data, report} = prepare(root, readerOnly);
       result = command === 'build' ? {...report, ...write(root, data)} : report;
     }
     console.log(JSON.stringify({ok:true, ...result}, null, json ? 0 : 2));

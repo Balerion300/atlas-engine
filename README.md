@@ -8,6 +8,10 @@ Make an illustrated map that readers can explore in a browser and artists can ed
 
 *The Glass Coast* © 2026 Atlas Engine contributors · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open the SVG in Inkscape to edit the named layers.
 
+## New on the main branch
+
+Try [continuous riverbanks](docs/rivers.md) on Lantern Brook, [check surveyed distances](docs/placement.md) and [frame neighbouring places together](docs/authoring.md#check-the-harbour-approach). You can also [preserve old place links](docs/redirects.md) and [build a reader without the print sheet](docs/reader-only.md). Use a checkout of `main` for these examples. The 0.1.0 downloads predate these changes.
+
 ## Bring your own map
 
 Give your coding agent the engine folder, a map and the [creator brief](docs/creator-brief.md). A short request works too.

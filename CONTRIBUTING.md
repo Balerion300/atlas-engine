@@ -28,6 +28,10 @@ npx playwright install chromium
 
 Set `ATLAS_TEST_BROWSER` to `bundled` for the installed Chromium, or `msedge` or `chrome` for a local browser. Then run `node --test`. To set it in PowerShell, use `$env:ATLAS_TEST_BROWSER='bundled'`. In a POSIX shell, run `ATLAS_TEST_BROWSER=bundled node --test`. Missing Sharp skips pixel tests. Leaving the variable unset skips browser tests. Use Node 22 or 24 for the optional suite.
 
+## Check the distribution
+
+Reproduce a reusable fix on the Glass Coast and link its instructions from the [authoring guide](docs/authoring.md). Keep [the source list](scripts/source-files.txt) sorted and up to date when files change. Stage only the intended files and review `git diff --cached`. Run `python -B scripts/package.py --check` to rebuild and test the staged source and offline example without saving release archives.
+
 ## Rights
 
 Contribute only material you can share under the [project terms](CREDITS.md). Contributions to the software and documentation are MIT. Contributions to the sample worlds and example art are CC BY 4.0. Identify the source of each asset and prior modifications. Never attach a private source pack, a published map scan, account credentials or a third party's unapproved artwork.

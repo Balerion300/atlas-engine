@@ -46,7 +46,15 @@ header{gap:8px;flex-wrap:wrap}
 <use href="#coast" class="shoal"/><use href="#coast" class="edge"/></g>
 <g clip-path="url(#inland)"><rect x="-250" width="1430" height="680" fill="url(#grain)"/>
 <g id="relief"></g>
-<path class="river" d="M432 120Q453 160 432 194T421 237Q462 249 470 289T434 344Q399 387 432 398T455 424 M546 218 Q526 242 492 235 T453.75 256"/>
+<defs>
+<path id="brook-line" d="M432 120Q453 160 432 194T421 237Q462 249 470 289T434 344Q399 387 432 398T455 424"/>
+<path id="brook-feeder" d="M546 218 Q526 242 492 235 T453.75 256"/>
+</defs>
+<g class="river">
+<g stroke="var(--paper)"><use href="#brook-line" stroke-width="7.8"/><use href="#brook-feeder" stroke-width="6.1"/></g>
+<g stroke="var(--ink)"><use href="#brook-line" stroke-width="6"/><use href="#brook-feeder" stroke-width="4.3"/></g>
+<use href="#brook-line"/><use href="#brook-feeder" stroke-width="3"/>
+</g>
 </g>
 <g id="type"><text fill="var(--ink)" font-size="21"><textPath href="#ridge" startOffset="6%">THE LANTERN HILLS</textPath></text><text fill="var(--wave)" font-size="29"><textPath href="#bay" startOffset="17%">Glasswater</textPath></text></g>
 <g id="roads"></g><path id="chosen" class="path"/>

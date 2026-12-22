@@ -119,7 +119,7 @@ const AtlasTravel=(()=>{
   const rates={...profiles,...world.travelRates},storageKey='atlas.journeys.v1.'+world.id;
   let land='foot';
   const checkEra=e=>check(!world.eras||world.eras.includes(e),'Unknown date.');
-  const available=(p,date)=>p&&!p.outline&&p.route!==false&&(!p.available||p.available.includes(date));
+  const available=(p,date)=>p&&!p.outline&&(p.dates?.[date]?.route??p.route)!==false&&(!p.available||p.available.includes(date));
   const label=(p,date)=>p.dates?.[date]?.name||p.names?.[date]||p.name;
   function onSheet(p){
    check(valid(p),'Invalid waypoint.');

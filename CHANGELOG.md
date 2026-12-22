@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Draw connected rivers with optional layer casings in the reader, raster builds and linked SVG strokes. See Lantern Brook on the Glass Coast.
+- Check distances to places and traced lines during compilation. Survey checks stay in the authoring pack.
+- Redirect retired place links within a volume. Search includes historical names and current aliases. Cards, highlights, note visibility and journey choices follow the selected era.
+- Build JSON projects with `--reader-only` to omit generated proofs and their separate media. Both build modes leave print-only symbol data out of reader scripts.
+- Check symbol references in JavaScript adapters as well as JSON projects. Correct invalid anchors, offsets, view bounds, aliases, related links or route flags before building. All new pack fields are optional.
+
 ## 0.1.0 · first public release
 
 - Start with a [creator brief](docs/creator-brief.md), a folder and a working Bell Island project. The command line builds from JSON, checks local artwork and reports problems to a coding agent.

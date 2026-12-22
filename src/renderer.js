@@ -70,6 +70,13 @@ function strokePath(ctx,path,style,palette,ppu){
  }
  ctx.restore()
 }
+// A casing extends by padding on each side of the line. Paint each outer
+// band across the entire network before inking any of its centre lines.
+function casingStyle(style,band){
+ const width=style.width??1;
+ if(width<=0||style.stroke==='none'||style.stroke==='transparent'||(!style.stroke&&has(style.fill)))return null;
+ return {...style,stroke:band.stroke,width:width+2*band.padding,fill:'none'}
+}
 // Standalone layer painting for previews and raster tile baking. Set the
 // context transform to the world-to-output transform before calling.
 function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibility={},selected=null,hits}={}){
@@ -78,6 +85,8 @@ function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibilit
   if(!(visibility[layer.id]??(layer.visible!==false))||zoom<(layer.minZoom??0)||zoom>(layer.maxZoom??Infinity))continue;
   if(bounds&&layer.bounds&&!near(bounds,layer.bounds))continue;
   ctx.save();ctx.globalAlpha*=layer.opacity??1;
+  const bands=layer.style?.casings;
+  const lines=bands?.length?[]:null;
   for(const f of layer.features||[]){
    if(!visible(f,zoom)||bounds&&f.bounds&&!near(bounds,f.bounds))continue;
    const obj=geometry(f),box=f.bounds||obj.bounds;
@@ -87,11 +96,19 @@ function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibilit
    if(selected!=null&&f.id===selected){
     s.stroke=palette.selected;s.width=Math.max(s.width||0,s.screen?2.5:2.5/pixelsPerUnit)
    }
-   strokePath(ctx,obj.path,s,palette,pixelsPerUnit);
+   if(lines)lines.push([obj.path,s]);
+   else strokePath(ctx,obj.path,s,palette,pixelsPerUnit);
    if(hits&&f.id!=null&&(f.selectable??layer.selectable??true)){
     hits.push({id:f.id,path:obj.path,box,fill:has(paint(s.fill,palette)),rule:s.fillRule||'nonzero',
      stroke:s.stroke!=='none'&&(s.stroke||!has(s.fill)),width:(s.width??1)*(s.screen?1/pixelsPerUnit:1)})
    }
+  }
+  if(lines){
+   for(const band of bands)for(const [path,s] of lines){
+    const casing=casingStyle(s,band);
+    if(casing)strokePath(ctx,path,casing,palette,pixelsPerUnit)
+   }
+   for(const [path,s] of lines)strokePath(ctx,path,s,palette,pixelsPerUnit)
   }
   ctx.restore()
  }
@@ -680,7 +697,7 @@ function create(canvas,initialScene,options={}){
   destroy
  }
 }
-const api={create,drawLayers,defaults};
+const api={create,drawLayers,defaults,casingStyle};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.AtlasRenderer=api;
 })(globalThis);

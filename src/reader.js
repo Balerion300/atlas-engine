@@ -39,6 +39,25 @@ function maps(){
 }
 function open(world,art){
  const adapter=combinePacks(world,art);
+ // Resolve retired IDs within this volume before a resumed view can
+ // supersede an explicit fragment. Destinations are entry IDs only.
+ const redirects=new Map(Object.entries(world.redirects||{}));
+ function linkedEntry(params){
+  let fragment=location.hash.slice(1);
+  try{fragment=decodeURIComponent(fragment)}catch{} // Leave malformed anchors alone.
+  const requested=params.get('place')||fragment;
+  const target=redirects.get(requested);
+  if(!target)return requested;
+  params.set('place',target);
+  const address=new URL(location.href);
+  address.search=params.toString();
+  if(fragment===requested)address.hash='';
+  // Some local readers forbid address changes. Selection and copied links
+  // still use the current ID in that case.
+  try{history.replaceState(history.state,'',address.href)}catch{}
+  return target
+ }
+ const linked=linkedEntry(query);
  // Only explicit volume switches resume a draft. Copied links and a fresh
  // visit always open the requested view without importing someone else's trip.
  const sessionKey=id=>'atlas.view.v1.'+location.pathname+'.'+id;
@@ -50,7 +69,7 @@ function open(world,art){
     saved=state;
     for(const [key,value] of new URLSearchParams(state.view)){
      if((key==='place'||key==='v')&&query.has('place'))continue;
-     if(!query.has(key))query.set(key,value)
+     if(!query.has(key))query.set(key,key==='place'?(redirects.get(value)||value):value)
     }
    }
   }catch{}
@@ -132,16 +151,29 @@ function open(world,art){
   location.href=next.href
  }
  $('volume').onchange=()=>navigate('?map='+encodeURIComponent($('volume').value));
+ // Match the canvas symbol choice. Only image-backed symbols have URLs
+ // for a card or shortcut. Path drawings remain on the map.
+ function drawing(key){
+  const item=typeof key==='string'?(Object.hasOwn(art.symbols||{},key)?art.symbols[key]:null):key;
+  return typeof item==='string'?{url:item}:item
+ }
+ function preview(p,detail=false){
+  const key=p.icon??p.symbol;
+  if(p.preview===false||key==='dot')return;
+  const item=drawing(key);
+  return (detail&&drawing(item?.detail?.symbol)?.url)||item?.url
+ }
  function prepare(){
   const sites=[];
   for(const id of adapter.ids){
    const q=adapter.resolve(id,era);if(!q)continue;
    const p={...q,...q.dates?.[era]};
-   p.aliases=[...new Set([...(p.aliases||[]),q.name,...Object.values(q.dates||{}).map(d=>d?.name)].filter(Boolean))];
+   p.aliases=[...new Set([...(q.aliases||[]),...(q.dates?.[era]?.aliases||[]),
+    q.name,...Object.values(q.dates||{}).map(d=>d?.name)].filter(Boolean))];
    const arm=art.shields?.[id];
    p.shield=(typeof arm==='string'?arm:arm?.[era]||arm?.['*'])||p.shield;
-   if(art.sizes?.[q.symbol])p.iconSize=art.sizes[q.symbol];
-   if(art.sizes?.[id])p.iconSize=art.sizes[id];
+   const size=art.sizes?.[id]??art.sizes?.[p.icon??p.symbol];
+   if(size!=null)p.iconSize=size;
    sites.push(p)
   }
   const missing=world.places.filter(p=>p.available&&!p.available.includes(era)).map(p=>({
@@ -155,14 +187,14 @@ function open(world,art){
   const layers=fields.map(l=>l.features?.some(f=>f.available)?{...l,features:l.features.filter(inEra)}:l);
   // Named paths need their parent layer in search, even when it is hidden.
   const items=layers.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
-  index=new Map([...sites,...labels,...items,...(world.notes||[]),...missing].filter(r=>r.id).map(r=>[r.id,r]));
+  index=new Map([...sites,...labels,...items,...(world.notes||[]).filter(inEra),...missing].filter(r=>r.id).map(r=>[r.id,r]));
   const tiles=art.sheet?{url:art.sheet,maxLevel:0}:art.tiles;
   scene={bounds:world.bounds,tiles,layers,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
   const shortcuts=$('shortcuts');shortcuts.replaceChildren();
   for(const [region,id] of world.highlights||[]){
    const area=world.views.find(a=>a.id===region),item=index.get(id);
    if(!area||!item)continue;
-   const b=button(shortcuts,'',()=>stepView(region)),icon=art.symbols?.[item.symbol]?.url;
+   const b=button(shortcuts,'',()=>stepView(region)),icon=preview(item);
    if(icon){const img=append(b,'img');img.src=icon;img.alt=''}
    append(b,'span',area.name)
   }
@@ -287,8 +319,7 @@ function open(world,art){
   if(!p){display('');return}
   const box=$('place');box.replaceChildren();selected=id;
   renderer.setSelection(id);
-  const drawing=art.symbols?.[p.symbol];
-  const shield=art.symbols?.[p.shield]?.url,icon=art.symbols?.[drawing?.detail?.symbol]?.url||drawing?.url;
+  const shield=drawing(p.shield)?.url,icon=preview(p,true);
   if(shield){const im=append(box,'img',null,'shield');im.src=shield;im.alt=p.holder||'Heraldry'}
   append(box,'h2',p.name);
   append(box,'p',[p.kind,p.region,dates[era]].filter(Boolean).join(' · '),'meta');
@@ -305,7 +336,7 @@ function open(world,art){
     prepare();renderer.setScene(scene);renderer.setLayers(visible);switches();inspect(id)
    },true)
   }
-  if(icon&&p.symbol!=='dot'&&p.preview!==false){
+  if(icon){
    const im=append(box,'img',null,'artwork');if(!move)im.onload=()=>reveal(p);im.src=icon;im.alt=p.name
   }
   if(p.holder)append(box,'h3',p.holder);
@@ -589,12 +620,19 @@ function open(world,art){
    if(saved.travel&&!query.has('place'))display('travel')
   }catch{flash('The saved draft could not be restored on this map.')}
  }
- const v=query.get('v')?.split(',').map(Number),loc=query.get('place')||location.hash.slice(1);
+ const v=query.get('v')?.split(',').map(Number),loc=query.get('place')||linked;
  if(v?.length===3&&v.every(Number.isFinite)&&v[2]>0){
   renderer.setView({x:v[0],y:v[1],zoom:v[2]});if(loc)inspect(loc,false)
  }else if(loc&&index.has(loc))inspect(loc,true);
  else if(world.views?.some(v=>v.id===query.get('region')))stepView(query.get('region'));
  if(query.get('present')==='1')present(true);
+ // A fragment-only link can open in the current document without a reload.
+ window.addEventListener('hashchange',()=>{
+  const params=new URLSearchParams(location.search);
+  if(params.get('place'))return;
+  const id=linkedEntry(params);
+  if(index.has(id))inspect(id)
+ });
  // Allow the host to build tooling around the same reader without private state.
  window.atlas={world,art,renderer,planner,inspect,display,changeEra,url,fit,get era(){return era},get active(){return active},get selected(){return selected}};
 }

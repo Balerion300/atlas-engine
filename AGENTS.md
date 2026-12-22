@@ -31,6 +31,8 @@ Read the JSON result. Resolve errors, review warnings and compare the reported m
 
 ## Review and hand over
 
+When adapting the engine for a map, check whether a change would benefit other creators. Reproduce reusable fixes with the Glass Coast sample, add regression tests and document the behaviour for creators. Keep project-specific geography, private art and sources in the creator's project. Follow [the contribution checks](CONTRIBUTING.md) and review the public diff before sending any authorized upstream changes.
+
 Repeat check and build. Try the reader at phone and desktop widths. Check search, zoom, labels, dates, layer switches and a known journey where applicable. Compare positions to the original and inspect the proof's named layers and linked images. Report what you tested and any remaining gaps.
 
 Give the creator the editable project, reader, proof, rebuild commands, credits and unresolved source questions. Review every distributed file, including hidden data. Keep the project local unless sharing is requested. See [security notes](SECURITY.md).

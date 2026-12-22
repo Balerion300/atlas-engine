@@ -4,6 +4,25 @@ const pack=require('../examples/glass-coast/build.cjs');
 const combine=require('../src/packs.js');
 const Travel=require('../src/travel.js');
 
+test('a dated closure removes the named landing and invalidates a saved voyage until it reopens',()=>{
+ const {world}=pack();
+ world.eras.push('storm');
+ const port=world.places.find(p=>p.id==='reedhaven');
+ port.dates={storm:{route:false}};
+ const p=Travel.create(world,{mode:'sea'});
+ p.add('reedhaven');p.add('saltbell');
+ const miles=p.trip.distance;
+ p.setEra('storm');
+ assert.equal(p.trip.valid,false);
+ assert(!p.choices().some(q=>q.id==='reedhaven'));
+ assert.throws(()=>p.add('reedhaven'),/unavailable/);
+ p.setEra('survey');
+ assert(p.trip.valid);assert.equal(p.trip.distance,miles);
+ port.route=false;port.dates.storm.route=true;
+ const reopened=Travel.create(world,{mode:'sea',era:'storm'});
+ assert(reopened.choices().some(q=>q.id==='reedhaven'));
+});
+
 test('portable map preserves the original study and uses its route geometry',()=>{
  const {world,art}=pack(),atlas=combine(world,art);
  assert.deepEqual(pack(),{world,art});

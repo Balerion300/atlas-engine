@@ -21,9 +21,11 @@ test('Lantern Brook reaches the shore in the reader and style study',()=>{
  const brook=world.rivers.reaches.brook.points;
  assert.deepEqual(brook.at(-1),mouth);
  assert(layers.coast.some(f=>f.style.fill==='$land'&&f.d.includes(' '+mouth.join(' ')+' ')));
- const studyPath=fs.readFileSync(study,'utf8').match(/<path class="river" d="([^"]+)"/)[1];
+ const source=fs.readFileSync(study,'utf8');
+ const studyPath=source.match(/<path id="brook-line" d="([^"]+)"/)[1];
  const tributary=layers.streams[1].d;
- assert(studyPath.endsWith('T'+mouth.join(' ')+' '+tributary));
+ assert(studyPath.endsWith('T'+mouth.join(' ')));
+ assert.equal(source.match(/<path id="brook-feeder" d="([^"]+)"/)[1],tributary);
  assert(brook.some(point=>tributary.endsWith('T'+point.join(' '))))
 });
 

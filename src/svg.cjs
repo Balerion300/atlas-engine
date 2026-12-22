@@ -2,7 +2,7 @@
 // A separate editor document. No browser, canvas or bundled raster terrain is
 // required to open a drawing made from vector world layers and inline symbols.
 const combinePacks=require('./packs.js');
-const {defaults}=require('./renderer.js');
+const {defaults,casingStyle}=require('./renderer.js');
 const esc=value=>String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const num=x=>Math.round(x*1e5)/1e5;
 const attrs=o=>Object.entries(o).filter(([,v])=>v!=null).map(([k,v])=>' '+k+'="'+esc(v)+'"').join('');
@@ -21,9 +21,9 @@ function pathStyle(f,s,scale){
    'stroke-dasharray':f.dash?.length?f.dash.map(n=>num(n*unit)).join(' '):null,
    'stroke-linecap':f.cap,'stroke-linejoin':f.join,opacity:f.opacity})
 }
-function shape(f,style,s,scale){
+function shape(f,style,s,scale,linkedId){
  const d=f.d||f.path||path(f.points,f.closed||f.holes?.length)+(f.holes||[]).map(h=>path(h,true)).join('');
- const a=pathStyle({...style,...(f.style||f),holes:f.holes},s,scale);
+ const a=linkedId?attrs({id:linkedId}):pathStyle({...style,...(f.style||f),holes:f.holes},s,scale);
  if(d)return '<path d="'+esc(d)+'"'+a+'/>';
  if(f.r>0)return '<circle'+attrs({cx:f.x,cy:f.y,r:f.r})+a+'/>';
  return ''
@@ -158,6 +158,7 @@ function exportSVG(world,art={},options={}){
  }
  for(const field of join?.layers||world.layers||[]){
   const nodes=[];
+  const bands=(field.style?.casings||[]).map(band=>({band,uses:[]}));
   for(const f of field.features||[]){
    if(f.available&&!f.available.includes(era))continue;
    if(region){
@@ -165,10 +166,22 @@ function exportSVG(world,art={},options={}){
     if(b&&(b[0]+b[2]<l||b[1]+b[3]<t||b[0]>l+w||b[1]>t+h))continue;
     if(f.points?.length&&[0,1].some(i=>f.points.every(p=>coords(p)[i]<bounds[i])||f.points.every(p=>coords(p)[i]>bounds[i]+bounds[i+2])))continue
    }
-   const body=shape(f,field.style,s,scale);
+   // The centre line stays an editable path. Its wider underlays are clones
+   // of the geometry alone, with their own paint and no duplicate feature ID.
+   const lineId=bands.length?next('line-'+(f.id||field.id)):null;
+   let body=shape(f,field.style,s,scale,lineId);
+   if(body&&lineId){
+    const style={...field.style,...(f.style||f),holes:f.holes};
+    for(const {band,uses} of bands){
+     const edge=casingStyle(style,band);
+     if(edge)uses.push('<use'+attrs({'xlink:href':'#'+lineId,style:f.visible===false?'display:none':null})+pathStyle(edge,s,scale)+'/>');
+    }
+    body='<g'+pathStyle(style,s,scale)+'>'+body+'</g>';
+   }
    if(body)nodes.push(object('feature',f,f.visible===false?group({style:'display:none'},body):body))
   }
-  layer(field.id,field.name||field.label||field.id,nodes,field.visible!==false,field.opacity);
+  const edges=bands.map(({uses},i)=>group({'inkscape:label':'Casing '+(i+1)},uses.join('')));
+  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),field.visible!==false,field.opacity);
   if(field.visible===false)hidden.add(field.id)
  }
  const jobs=[];
@@ -274,14 +287,15 @@ function exportSVG(world,art={},options={}){
  layer('names','Place names',names,s.showLabels);
  layer('detail','Further detail · '+omitted+' entries',overflow,false);
  // Unmapped entries remain an editorial list. They receive no map anchor.
- for(const [i,n] of (world.notes||[]).entries()){
+ const reports=(world.notes||[]).filter(n=>!n.available||n.available.includes(era));
+ for(const [i,n] of reports.entries()){
   const lines=Math.max(1,Math.floor((h*scale-36)/18));
   const x=l+(18+245*Math.floor(i/lines))/scale,y=t+(24+18*(i%lines))/scale;
   notes.push(object('note',n,lettering({...n,name:n.name||n.title||n.id},s,x,y,13/scale,0,false)))
  }
  layer('notes','Gazetteer notes · unplaced',notes,false);
  const info={world:world.id,version:world.version,era,art:art.id,scale,region:region?.id,bounds,
-   contacts:world.links,credits:world.credits,notes:world.notes||[],
+   contacts:world.links,credits:world.credits,notes:reports,
    omittedFromPrintedView:omitted,illustrations:pictures.length,shields:shields.length,geographicNames:geo.length,placeNames:names.length};
  return '<?xml version="1.0" encoding="UTF-8"?>\n'+
   '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:xlink="http://www.w3.org/1999/xlink"'+

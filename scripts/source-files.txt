@@ -12,7 +12,11 @@ SECURITY.md
 docs/authoring.md
 docs/creator-brief.md
 docs/glass-coast.svg
+docs/placement.md
+docs/reader-only.md
+docs/redirects.md
 docs/releasing.md
+docs/rivers.md
 examples/bell-island/map.json
 examples/glass-coast/.gitignore
 examples/glass-coast/build.cjs
@@ -32,6 +36,7 @@ src/bake.cjs
 src/baking.md
 src/build.cjs
 src/packs.js
+src/placement.cjs
 src/reader.css
 src/reader.html
 src/reader.js
@@ -49,9 +54,13 @@ tests/distribution.test.cjs
 tests/engine.test.cjs
 tests/era-display.test.cjs
 tests/glass-coast.test.cjs
+tests/neighbours.test.cjs
+tests/placement.test.cjs
+tests/reader-redirects.test.cjs
 tests/reader-sharing.test.cjs
 tests/reader-welcome.test.cjs
 tests/renderer.test.cjs
+tests/rivers.test.cjs
 tests/svg.test.cjs
 tests/travel-example.test.cjs
 tests/travel.test.cjs

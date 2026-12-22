@@ -66,7 +66,21 @@ function pack(){
   highmere:'The fort guards the highest point of the Ridge road between the western port and Saltbell.',
   saltbell:'The village lies just inland of the headland. A boat landing serves the point to the south.'
  };
+ // Open either place with the harbour approach and the watchtower in view.
+ // The points used for journeys stay exactly where the survey put them.
+ const approach=[80,154,340,270];
+ const visits={
+  reedhaven:{aliases:['Old Quay'],related:[['Spire Hill','spire-hill']],bounds:approach},
+  'spire-hill':{aliases:['Lantern Watch'],related:[['Reedhaven','reedhaven']],bounds:approach},
+  highmere:{offset:[0,-29]}
+ };
  const world={...base,name:'The Glass Coast',bounds:[0,0,930,680],placeZoom:2.6,
+  redirects:{'report-quay':'reedhaven'},
+  placementChecks:[
+   {from:'reedhaven',to:'spire-hill',distance:41.65,unit:'miles',tolerance:.01},
+   {from:'spire-hill',feature:'brook',distance:81,unit:'units',tolerance:1},
+   {from:'highmere',feature:'ridge-road',distance:0,unit:'units'}
+  ],
   eraNames:{survey:'Harbour survey'},
   about:['The Ridge road connects four settlements on an invented coast. Select a symbol to visit a place or use Layers to hide the roads and follow the streams.',
    'Open Journey. Set Next leg to Road and add Reedhaven, then Saltbell. The road covers 172.7 miles. Switch to Sea and add Reedhaven for the return voyage. Sea distances exclude the approaches to the landings.',
@@ -77,8 +91,7 @@ function pack(){
   imprint:'The Glass Coast · © 2026 Atlas Engine contributors · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/',
   views:[{id:'ridge',name:'The Lantern Hills',bounds:[116,33,547,285]},
    {id:'bay',name:'Glasswater',bounds:[95,315,565,327]}],
-  places:base.places.map(p=>({...p,rank:p.kind==='port'?1:2,description:descriptions[p.id],
-   ...(p.id==='highmere'?{offset:[0,-29]}:{})})),
+  places:base.places.map(p=>({...p,rank:p.kind==='port'?1:2,description:descriptions[p.id],...visits[p.id]})),
   roadRules:{sites:{'Ridge road':base.places.map(p=>p.id)}},
   sea:{ports:[{id:'reedhaven',note:'The inlet approach is excluded.'},
    {id:'saltbell',note:'The walk between the landing and the village is excluded.'}],
@@ -100,7 +113,8 @@ function pack(){
     {d:shore,style:{stroke:'$ink',width:2,cap:'butt'}}
    ]},
    {id:'woodcut',name:'Woodland & hills',features:woodcut()},
-   {id:'streams',name:'Streams',style:{stroke:'$ocean',width:4.7},features:[
+   {id:'streams',name:'Streams',style:{stroke:'$ocean',width:4.7,
+    casings:[{stroke:'$paper',padding:1.55},{stroke:'$ink',padding:.65}]},features:[
     {id:'brook',kind:'river',name:'Lantern Brook',points:brook,bounds:[362,104,197,357]},
     {d:'M546 218 Q526 242 492 235 T453.75 256',style:{width:3}}
    ]},

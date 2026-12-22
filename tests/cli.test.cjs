@@ -16,8 +16,8 @@ function project(t) {
     fs.rmSync(dir,{recursive:true,maxRetries:3});
   });
   const file = s => path.join(dir,s);
-  const run = (action, error) => {
-    const proc = spawnSync(process.execPath,[path.join(__dirname,'../scripts/atlas.cjs'),action,dir,'--json'],{encoding:'utf8'});
+  const run = (action, error, ...flags) => {
+    const proc = spawnSync(process.execPath,[path.join(__dirname,'../scripts/atlas.cjs'),action,dir,...flags,'--json'],{encoding:'utf8'});
     assert.equal(proc.status,error ? 1 : 0,proc.stdout + proc.stderr);
     const result = JSON.parse(proc.stdout);
     assert.equal(result.ok,!error);
@@ -45,6 +45,71 @@ test('the starter checks without writes and builds from either sample', t => {
   assert.deepEqual(second.modes,['direct','draw','road','sea','river']);
   assert.deepEqual(fs.readdirSync(file('dist/data')).sort(),['glass-coast.art.js','glass-coast.world.js']);
   assert.equal(fs.readFileSync(second.proof,'utf8'),fs.readFileSync(path.join(__dirname,'../docs/glass-coast.svg'),'utf8'));
+});
+
+test('Glass Coast reader-only builds keep browser art and exclude print masters', t => {
+  const {file,run,save} = project(t);
+  const coast = require('../examples/glass-coast/build.cjs')();
+  const view = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M3 19H29L21 26H8Z"/></svg>';
+  const print = view.replace('<path', '<title>Print edition</title><path fill="#863820"');
+  fs.writeFileSync(file('media/boat.svg'),view);
+  fs.writeFileSync(file('media/plate.svg'),print);
+  coast.art.symbols.port = {url:'media/boat.svg',svg:'media/plate.svg'};
+  coast.art.symbols.tower = {paths:coast.art.symbols.tower,viewBox:[-32,-42,64,44],
+    svg:'<svg viewBox="0 0 32 32"><title>Tower study</title><path d="M6 28L10 9 16 2 22 9 26 28Z"/></svg>'};
+  save(coast);
+  const reader = '--reader-only';
+  const preview = run('check',null,reader);
+  assert.equal(preview.readerOnly,true);
+  assert.equal(preview.placementChecks,coast.world.placementChecks.length);
+  assert.deepEqual(preview.images,['media/boat.svg']);
+  assert.ok(!fs.existsSync(file('dist')));
+  const full = run('build');
+  assert.equal(full.readerOnly,false);
+  const proof = fs.readFileSync(full.proof,'utf8');
+  assert.match(proof,/Tower study/);
+  assert.match(proof,/media\/plate\.svg/);
+  const plate = file('dist/media/plate.svg');
+  assert.equal(fs.readFileSync(plate,'utf8'),print);
+  const pack = file('dist/data/glass-coast.art.js');
+  assert.doesNotMatch(fs.readFileSync(pack,'utf8'),/Tower study|plate\.svg/);
+
+  // Changing output mode must follow the same receipt checks as rebuilding.
+  fs.appendFileSync(plate,'<!-- edited -->');
+  run('build',/plate\.svg/,reader);
+  assert.equal(fs.readFileSync(plate,'utf8'),print+'<!-- edited -->');
+  assert.equal(fs.readFileSync(full.proof,'utf8'),proof);
+  fs.writeFileSync(plate,print);
+  const out = run('build',null,reader);
+  assert.equal(out.readerOnly,true);
+  assert.equal(out.proof,undefined);
+  assert.ok(!fs.existsSync(full.proof) && !fs.existsSync(plate));
+  assert.equal(fs.readFileSync(file('media/plate.svg'),'utf8'),print);
+  assert.equal(fs.readFileSync(file('dist/media/boat.svg'),'utf8'),view);
+  const receipt = JSON.parse(fs.readFileSync(file('.atlas-output.json'),'utf8'));
+  assert.ok(!Object.hasOwn(receipt,'map.svg') && !Object.hasOwn(receipt,'media/plate.svg'));
+  for (const name of Object.keys(receipt)) {
+    assert.doesNotMatch(fs.readFileSync(file('dist/'+name),'utf8'),/Tower study|Print edition|plate\.svg/,name);
+  }
+  assert.equal(fs.readFileSync(run('build').proof,'utf8'),proof);
+  assert.equal(fs.readFileSync(plate,'utf8'),print);
+});
+
+test('reader-only checks require every browser image, including shared print files', t => {
+  const {file,run,save} = project(t);
+  const coast = require('../examples/glass-coast/build.cjs')();
+  coast.art.symbols.port = {url:'media/boat.svg',svg:'media/plate.svg'};
+  save(coast);
+  run('check',/Missing image.*boat\.svg/,'--reader-only');
+  fs.writeFileSync(file('media/boat.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>');
+  run('check',/Missing image.*plate\.svg/);
+  run('check',null,'--reader-only');
+  coast.art.symbols.port.svg = 'media/boat.svg';
+  save(coast);
+  assert.deepEqual(run('build',null,'--reader-only').images,['media/boat.svg']);
+  assert.ok(fs.existsSync(file('dist/media/boat.svg')));
+  run('init',/project-folder/,'--reader-only');
+  run('check',/project-folder/,'--reader-only','--reader-only');
 });
 
 test('missing assets, invalid routes, incompatible versions and unknown symbols fail early', t => {
