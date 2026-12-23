@@ -102,6 +102,26 @@ Run `node starter.cjs` from the repository root. Open `starter-reader/index.html
 
 For sea and river travel, study the [Glass Coast pack](../examples/glass-coast/build.cjs) and its [journey checks](../tests/travel-example.test.cjs). Sea routes connect port IDs through ordered indices into `sea.nodes`. River reaches run downstream. A tributary's last point should coincide with the start of its downstream `parent` reach. Try the same trip in reverse to check upstream timing.
 
+### Edit journey speeds
+
+In the Glass Coast reader, plan a **Road** journey on foot from Reedhaven to Saltbell. Change **Miles per day** from 18 to 36. The journey still measures 172.7 miles and the time drops from 9.59 to 4.8 days. Set **Next leg** to **Sea**, return to Reedhaven and try changing the ship's speed. Only the return time and the journey total should change.
+
+**Next leg** and **Travel by** choose how to continue. Editing a speed also updates all existing legs using that method in the open journey. Walking has one speed across roads, straight lines and drawn paths. Upriver and downriver speeds can be changed independently. Exports reflect the current times. Previously saved copies stay intact.
+
+When opening a journey the planner uses the last recorded speed for each method. Older journeys with mixed speeds keep those differences until the reader edits the corresponding speed. Custom controls can call `planner.setPace('foot', 24)` to update walking throughout the journey or `planner.setPace('foot', 24, undefined, {nextOnly: true})` to set the speed for future legs only.
+
+### Collect corrections
+
+By default **Suggest a correction** lets visitors copy or save a report. To try email drafts on Glass Coast, merge this setting into `world` and rebuild. The example address is fictional.
+
+```json
+{ "correction": { "email": "atlas+feedback@example.invalid" } }
+```
+
+Select Reedhaven, open **Suggest a correction**, enter a note and choose **Open email draft**. The visitor reviews and sends the message in their email app. It includes the note, date, place and map view. The reader sends nothing itself. Webmail users can select the address and copy or save the report. Draft links over 1,800 characters fall back to those options.
+
+Use one public mailbox in plain ASCII, without a display name. Plus tags are supported. The address appears when the panel opens and is also readable in the published world data. You can also set `world.correction.url` and an optional `title` for a separate contact link. Set `world.correction` to `false` to hide the tool.
+
 ## Replace the art
 
 | Goal | Where to edit |

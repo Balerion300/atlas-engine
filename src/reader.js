@@ -525,6 +525,12 @@ function open(world,art){
    const d=append(box,'details');d.id='correction';append(d,'summary','Suggest a correction');
    const key=JSON.stringify([era,selected]);
    append(d,'p',p?p.name+' · '+date:'Map view · '+date,'meta');
+   const email=world.correction?.email;
+   if(email){
+    const line=append(d,'p','Send to ','meta'),address=append(line,'span');
+    address.style.overflowWrap='anywhere';address.style.userSelect='text';
+    d.ontoggle=()=>{address.textContent=d.open?email:''}
+   }
    const field=append(d,'textarea',null,'atlasField');field.rows=4;field.maxLength=2800;field.placeholder='Change and supporting reference';field.setAttribute('aria-label',field.placeholder);
    field.value=drafts.get(key)||'';
    field.oninput=()=>field.value?drafts.set(key,field.value):drafts.delete(key);
@@ -542,14 +548,28 @@ function open(world,art){
      '\nCorrection and reference\n'+field.value.trim()
     ].filter(Boolean).join('\n')
    }
+   if(email){
+    const hint='Review and send the draft in your email app. For webmail, copy or save the report. Nothing is sent automatically.';
+    const note=append(d,'p',hint,'note');note.setAttribute('role','status');
+    field.addEventListener('input',()=>{if(note.textContent!==hint)note.textContent=hint});
+    button(d,'Open email draft',()=>{
+     const text=report();if(!text)return;
+     const subject=['Map correction',world.name,p?.name,date].filter(Boolean).join(' · ').replace(/[\x00-\x1f\x7f\u2028\u2029]/g,' ');
+     const uri='mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject='+encodeURIComponent(subject)+
+      '&body='+encodeURIComponent(text.replace(/\r\n?|\n/g,'\r\n'));
+     // Keep the entire report intact even with clients that truncate long links.
+     if(uri.length>1800){note.textContent='This report is too long for an email link. Copy or save it and send it to the address above.';return}
+     const a=element('a');a.href=uri;a.click()
+    },true)
+   }
    button(d,'Copy report',()=>{
     const text=report();if(text)copyText(text,'Report copied. Send it to the atlas editors.',true)
-   },true);
+   },!email);
    button(d,'Save report',()=>{
     const text=report();if(!text)return;
     const a=element('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='atlas-note.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
    });
-   append(d,'p','Paste the report into a message to the atlas editors or attach the saved file. Nothing is sent automatically.','note');
+   if(!email)append(d,'p','Paste the report into a message to the atlas editors or attach the saved file. Nothing is sent automatically.','note');
    if(world.correction?.url)link(d,world.correction.title||'Contact the editors',world.correction.url)
   }
   button(box,'Presentation mode',()=>present(true));

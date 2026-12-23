@@ -222,43 +222,53 @@ const AtlasTravel=(()=>{
    if(!override&&(A!==a.point||B!==b.point))notes.push('Distance uses the geographic position of a displaced map symbol.');
    return {parts:[{name:'Straight line',points:[a.point,b.point],units:override?override.miles/multiplier:gap(A,B)}],notes}
   }
+  function totalDays(items){
+   if(!measured)return null;
+   const days=items.reduce((n,item)=>n+item.days,0);
+   check(Number.isFinite(days),'Enter a larger daily distance.');
+   return days
+  }
+  // Reuse measured sections when a reader edits a speed. A single river
+  // leg can travel downstream and then upstream on a different reach.
+  function timed(route,e){
+   rate(e.rate);if(e.mode==='river')rate(e.up);
+   const sections=route.sections.map(s=>({...s,days:measured?s.distance/(s.upstream?e.up:e.rate):null}));
+   return {...route,sections,days:totalDays(sections),method:e.method,rate:e.rate,up:e.up}
+  }
   function leg(a,b,e,date){
    check(modes.includes(e.mode)&&methods(e.mode).includes(e.method),'Invalid travel mode.');
    check(!a.id||a.id!==b.id,'Choose a different stop.');
    accessible(a,e.mode);accessible(b,e.mode);
    const {parts,notes,local=false,start=a.point,end=b.point}=geometry(a,b,e,date);
-   let distance=0,days=0,excluded=0,last=start;
+   let distance=0,excluded=0,last=start;
    const sections=[];
-   rate(e.rate);if(e.mode==='river')rate(e.up);
    for(const part of parts){
     const d=part.units*multiplier;
-    const time=d/(part.upstream?e.up:e.rate);
-    distance+=d;days+=time;
+    distance+=d;
     excluded+=(part.handoff??gap(last,part.points[0]))*multiplier;last=part.points.at(-1);
     const prev=sections.at(-1);
-    if(prev&&prev.name===part.name&&prev.upstream===part.upstream){
-     prev.distance+=d;if(measured)prev.days+=time
-    }else sections.push({name:part.name,distance:d,days:measured?time:null,upstream:part.upstream})
+    if(prev&&prev.name===part.name&&prev.upstream===part.upstream)prev.distance+=d;
+    else sections.push({name:part.name,distance:d,upstream:part.upstream})
    }
-   check(Number.isFinite(distance)&&Number.isFinite(days)&&(distance>0||local),'Choose two distinct points on this route.');
+   check(Number.isFinite(distance)&&(distance>0||local),'Choose two distinct points on this route.');
    if(parts.length)excluded+=gap(last,end)*multiplier;
    if(excluded>.01)notes.push('Approaches and gaps of about '+amount(excluded,unit)+' excluded.');
    const incomplete=excluded>.01&&excluded>=distance;
    if(incomplete)notes.push('The unmeasured gap is at least as long as the mapped route. Total travel time is unknown.');
    if(world.travelNote)notes.push(world.travelNote);
-   return {mode:e.mode,lines:parts.map(p=>p.points),unit,distance,days:measured?days:null,sections,local,excluded,incomplete,approximate:!!world.approximate,
-    method:e.method,rate:e.rate,up:e.up,note:notes.filter(Boolean).join(' ')}
+   return timed({mode:e.mode,lines:parts.map(p=>p.points),unit,distance,sections,local,excluded,incomplete,
+    approximate:!!world.approximate,note:notes.filter(Boolean).join(' ')},e)
   }
   function compute(list,date){
    const stops=list.map((s,i)=>stop(s,date,i));
    const legs=list.slice(1).map((s,i)=>leg(stops[i],stops[i+1],s,date));
    return {valid:true,stops,legs,unit,distance:legs.reduce((n,l)=>n+l.distance,0),
     excluded:legs.reduce((n,l)=>n+l.excluded,0),incomplete:legs.some(l=>l.incomplete),
-    days:measured?legs.reduce((n,l)=>n+l.days,0):null}
+    days:totalDays(legs)}
   }
   let journey=compute([],era);
   const trip=()=>({...journey,title,era,approximate:!!world.approximate});
-  function emit(){options.onChange?.(trip())}
+  function emit(reason){options.onChange?.(trip(),reason)}
   const currentMethod=()=>['river','sea'].includes(mode)?methods(mode)[0]:land;
   function settings(){
    const method=currentMethod();
@@ -310,12 +320,29 @@ const AtlasTravel=(()=>{
    check(modes.includes(value),'This world has no such travel mode.');
    mode=value;options.onMode?.(mode)
   }
-  function setPace(method,value,up){
+  function setPace(method,value,up,{nextOnly=false}={}){
    check(methods(mode).includes(method),'Unknown pace.');
    rate(value);if(mode==='river')rate(up);
+   // A speed belongs to a method. Walking on a road and walking a drawn
+   // path share a speed. Preserve the other direction of a river journey.
+   const daily=value!==rates[method],upriver=method==='boat'&&up!==rates.up;
+   const revise=measured&&!nextOnly&&(daily||upriver)&&entries.some(e=>e.method===method);
+   if(revise){
+    check(journey.valid,journey.error);
+    const change={};
+    if(daily)change.rate=value;
+    if(upriver)change.up=up;
+    const list=entries.map(e=>e.method===method?{...e,...change}:e);
+    // Validate the entire candidate before changing either the defaults or
+    // the itinerary. Partial input must leave the last valid trip intact.
+    const legs=journey.legs.map((l,i)=>l.method===method?timed(l,list[i+1]):l);
+    journey={...journey,legs,days:totalDays(legs)};
+    entries=list
+   }
    rates[method]=value;
    if(method==='boat')rates.up=up;
-   if(!['boat','ship'].includes(method))land=method
+   if(!['boat','ship'].includes(method))land=method;
+   if(revise)emit('pace')
   }
   function record(name=title){
    check(journey.valid,'Resolve unavailable stops before saving.');
@@ -338,6 +365,14 @@ const AtlasTravel=(()=>{
    const next=compute(list,r.era);
    const changed=era!==r.era;
    era=r.era;entries=list;journey=next;title=String(r.title||'').slice(0,100);
+   // Old records may have several rates for one method. Resume the last
+   // pace used for each one without normalising any earlier leg.
+   for(const e of list.slice(1)){
+    rates[e.method]=e.rate;
+    if(e.method==='boat')rates.up=e.up;
+    else if(e.method!=='ship')land=e.method
+   }
+   if(list.length>1)setMode(list.at(-1).mode);
    if(changed)options.onEra?.(era);
    emit();return true
   }
@@ -422,7 +457,7 @@ const AtlasTravel=(()=>{
   </details>`;
   for(const button of root.querySelectorAll('button'))button.type='button';
   const el=Object.fromEntries([...root.querySelectorAll('[data-key]')].map(e=>[e.dataset.key,e]));
-  const api=create(world,{...options,onChange:trip=>{render();options.onChange?.(trip)},onMode:mode=>{controls();options.onMode?.(mode)}});
+  const api=create(world,{...options,onChange:(trip,reason)=>{render(reason);options.onChange?.(trip)},onMode:mode=>{controls();options.onMode?.(mode)}});
   container.replaceChildren(root);
   function tryAction(fn){
    el.notice.textContent='';
@@ -445,20 +480,29 @@ const AtlasTravel=(()=>{
    el.hint.textContent=({direct:'Choose stops or tap the map. Straight lines ignore terrain.',
     draw:'Trace a path on the map. Each stroke continues from the last stop.',
     sea:'Choose two ports with a plotted sailing path.',river:'Choose river stops or tap a marked reach.',
-    road:'Choose road stops or tap a mapped road.'})[mode]+(unscaled?' No calibrated scale. Distances use map units.':world.travelNote?' '+world.travelNote:'');
+    road:'Choose road stops or tap a mapped road.'})[mode]+(unscaled?' No calibrated scale. Distances use map units.':
+     ' Speed changes update all legs using this travel method.'+(world.travelNote?' '+world.travelNote:''));
    choices()
   }
-  function render(){
+  const rows=[];
+  function showLeg(leg,i){
+   const {head,body}=rows[i];
+   head.textContent=names[leg.mode]+' · '+summary(leg);
+   const pace=leg.days===null||leg.local?'':paceNames[leg.method]+' · '+leg.rate+(leg.up?' down / '+leg.up+' up':'')+' mi/day';
+   body.textContent=[describe(leg),pace,leg.note].filter(Boolean).join('. ');
+  }
+  function render(reason){
    const t=api.trip;
    el.total.textContent=t.valid&&t.stops.length?summary(t):'';
+   // Editing a number keeps expanded summaries and the pending next stop.
+   if(reason==='pace'){t.legs.forEach(showLeg);return}
+   rows.length=0;
    el.stopLabel.textContent=t.stops.length?'Next stop':'Start';
    el.list.replaceChildren(...t.stops.map((p,i)=>{
     const li=document.createElement('li'),leg=t.legs[i-1];li.textContent=p.name;
     if(leg){
      const details=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('p');
-     head.textContent=names[leg.mode]+' · '+summary(leg);
-     const pace=leg.days===null||leg.local?'':paceNames[leg.method]+' · '+leg.rate+(leg.up?' down / '+leg.up+' up':'')+' mi/day';
-     body.textContent=[describe(leg),pace,leg.note].filter(Boolean).join('. ');
+     rows.push({head,body});showLeg(leg,i-1);
      details.append(head,body);li.append(details)
     }
     return li
@@ -475,15 +519,20 @@ const AtlasTravel=(()=>{
    if(titles.includes(api.trip.title))el.saved.value=api.trip.title;
    el.open.disabled=!titles.length
   }
-  function prepare(){if(api.trip.days!==null)api.setPace(el.method.value,el.rate.valueAsNumber,el.up.valueAsNumber)}
   // Capture the engine methods before decorating the mounted API.
-  const {add:addStop,draw:addStroke}=api;
+  const {add:addStop,draw:addStroke,setPace:applyPace}=api;
+  function prepare(){if(api.trip.days!==null)applyPace(el.method.value,el.rate.valueAsNumber,el.up.valueAsNumber)}
+  function setPace(...args){
+   applyPace(...args);
+   const {method,rate,up}=api.pace;
+   el.method.value=method;el.rate.value=rate;el.up.value=up||''
+  }
   const add=(...args)=>tryAction(()=>{prepare();return addStop(...args)});
   const draw=points=>tryAction(()=>{prepare();return addStroke(points)});
   el.mode.replaceChildren(...api.modes.map(m=>new Option(names[m],m)));
   el.mode.onchange=()=>tryAction(()=>api.setMode(el.mode.value));
   el.method.onchange=()=>{el.rate.value=api.defaults[el.method.value];tryAction(prepare)};
-  el.rate.onchange=el.up.onchange=()=>tryAction(prepare);
+  el.rate.oninput=el.up.oninput=el.rate.onchange=el.up.onchange=()=>tryAction(prepare);
   el.stop.onchange=()=>{el.add.disabled=!el.stop.value};
   el.add.onclick=()=>{if(add(el.stop.value))options.onFit?.(api.trip)};
   el.undo.onclick=()=>tryAction(api.undo);el.clear.onclick=()=>tryAction(()=>{api.clear();el.name.value=''});
@@ -512,10 +561,10 @@ const AtlasTravel=(()=>{
   function draft(){return {record:api.record(el.name.value),pace:api.pace}}
   function restoreDraft({record,pace},era){
    api.load({...record,era});
-   api.setMode(pace.mode);api.setPace(pace.method,pace.rate,pace.up);
+   api.setMode(pace.mode);api.setPace(pace.method,pace.rate,pace.up,{nextOnly:true});
    el.name.value=api.trip.title;controls();library()
   }
-  return Object.assign(api,{add,draw,draft,restoreDraft,destroy:()=>root.remove()})
+  return Object.assign(api,{add,draw,setPace,draft,restoreDraft,destroy:()=>root.remove()})
  }
  return Object.freeze({create,mount,text,svg})
 })();

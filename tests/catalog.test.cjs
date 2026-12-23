@@ -4,6 +4,19 @@ const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const build=require('../src/build.cjs'),combine=require('../src/packs.js');
 const sheet=require('../src/svg.cjs'),demo=require('../examples/glass-coast/build.cjs');
 const travel=require('../src/travel.js');
+test('correction drafts accept one plain mailbox and reject recipient or header injection',()=>{
+ const volume=demo(),{world}=volume;
+ const email='atlas+feedback@example.invalid';
+ for(const correction of [false,{url:'https://example.invalid/feedback'},{email}]){
+  world.correction=correction;
+  assert.doesNotThrow(()=>build.compile({maps:[volume]}))
+ }
+ for(const value of [null,'',[email],'mailto:'+email,email+','+email,email+'?cc='+email,
+  email+'\r\nBcc: '+email,'a..b@example.invalid','a%0Ab@example.invalid','a@-example.invalid']){
+  world.correction={email:value};
+  assert.throws(()=>build.compile({maps:[volume]}),/world\.correction\.email/)
+ }
+});
 test('unscaled world and art-only ornament remain independent',()=>{
  const {world,art}=demo();
  world.milesPerUnit=null;

@@ -80,7 +80,7 @@ The [editor exporter](src/svg.md) creates named Inkscape layers and live text. P
 
 [Roads](src/roads.js) allow transfers only at registered junctions. The [planner](src/travel.js) accepts stable site IDs in the road rules, a sea graph of ports, ordered paths and nodes, and rivers made of downstream reaches joined at known confluences. Use the example for the exact data shapes. Modes appear only when their data is present.
 
-A new leg retains its own travel method and daily rate. The default rates are illustrative and can be overridden in `travelRates`. Missing approaches are identified separately. Saved journeys and JSON imports are tied to the world version. Import recalculates geometry and rejects unavailable stops. Text, SVG and print exports use the same measured legs.
+Each leg keeps its travel method. [Editing a speed](docs/authoring.md#edit-journey-speeds) updates every leg using that method in the current journey. Set your map's starting rates in `travelRates`. Missing approaches are identified separately. Saved journeys and JSON imports are tied to the world version. Import recalculates geometry and rejects unavailable stops. Text, SVG and print exports use the same measured legs.
 
 Use `measurePoint: [x,y]` on a place when symbol spacing would distort straight-line distances. The drawn line still meets the symbol. Register true local handoffs in the road rules. If the estimated gap equals or exceeds a leg's measured length, the reader omits total travel time. A dated entry can set `relationOrigin` to a ruling seat ID when a house's network covers several holdings. Repeated comparison dates accept a distinct `phase` and otherwise display the illustration title.
 

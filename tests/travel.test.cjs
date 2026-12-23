@@ -41,6 +41,9 @@ test('river routes reverse only after the actual confluence and handle in-reach 
  assert.deepEqual(p.trip.legs[0].sections.map(s=>s.upstream),[false,true]);
  p.add('mark');assert.equal(p.trip.distance,40);
  p.add([2.5,9],0.7);assert.equal(p.trip.distance,42);assert.equal(p.trip.days,6);
+ p.setPace('boat',32,8);
+ assert.deepEqual(p.trip.legs[0].sections.map(s=>s.days),[.5,2]);
+ assert.equal(p.trip.days,3);assert.equal(p.trip.distance,42);
  const bad=sample();bad.rivers.reaches.main.parent='hill';
  assert.throws(()=>Travel.create(bad),/confluence/)
 });

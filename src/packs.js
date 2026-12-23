@@ -8,6 +8,14 @@ function combinePacks(world,art){
   if(p?.schema!==1||!key(p.id)||typeof p.version!=='string'||!/^\d+\.\d+\.\d+$/.test(p.version))bad('Invalid '+name+' header');
  };
  check(world,'world');check(art,'art');
+ const email=world.correction?.email;
+ if(email!==undefined){
+  // Only a single plain mailbox, never display names, extra recipients or URI parameters.
+  const [local,domain,...extra]=typeof email==='string'?email.split('@'):[];
+  if(!domain||extra.length||email.length>254||local.length>64||!/^[a-z0-9_+-]+(\.[a-z0-9_+-]+)*$/i.test(local)||
+     !domain.includes('.')||domain.split('.').some(s=>!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(s)))
+   bad('Invalid world.correction.email. Use one plain email address.');
+ }
  if(art.world!==world.id||art.worldVersion!==world.version)bad('Incompatible world and art versions');
  if(art.sheet!=null&&(typeof art.sheet!=='string'||!art.sheet.trim()||art.tiles))bad('Choose one base sheet image or a tile set');
  if(!Array.isArray(world.eras)||!world.eras.length||world.eras.some(e=>!key(e))||
