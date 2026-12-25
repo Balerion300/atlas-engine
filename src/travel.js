@@ -103,8 +103,23 @@ const AtlasTravel=(()=>{
   const places=byId(world.places),rules=world.roadRules||{},water=waterways(world.rivers);
   check(places.size===world.places.length,'Duplicate location IDs.');
   const sea=world.sea||{},ports=byId(sea.ports||[]);
-  const roads=makeNetwork(world.roads||{},{sites:{},sharedEnds:[],junctions:[],namesBeforeJunction:[],...rules},
-   world.places.map(p=>({...p,name:p.id})));
+  const networks=new Map(),pins=world.places.map(p=>({...p,name:p.id}));
+  for(const [key,dates] of Object.entries(rules.available||{})){
+   check(Object.hasOwn(world.roads||{},key)&&Array.isArray(dates)&&dates.every(d=>world.eras?.includes(d)),'Unknown road or road date: '+key);
+  }
+  function network(date){
+   const key=rules.available?date:'*';
+   if(networks.has(key))return networks.get(key);
+   const active=r=>!Object.hasOwn(rules.available||{},r)||rules.available[r].includes(date);
+   const subset=o=>Object.fromEntries(Object.entries(o||{}).filter(([r])=>active(r)));
+   const graph=makeNetwork(subset(world.roads),{...rules,sites:subset(rules.sites),
+    sharedEnds:(rules.sharedEnds||[]).filter(j=>j.roads.every(active)),
+    junctions:(rules.junctions||[]).filter(pair=>pair.every(active)),
+    namesBeforeJunction:(rules.namesBeforeJunction||[]).filter(j=>active(j.road)&&active(j.crossing)),
+    local:rules.local?.roads.every(active)?rules.local:undefined},pins);
+   networks.set(key,graph);return graph
+  }
+  for(const date of world.eras||[world.defaultEra])network(date);
   for(const q of water.index.values())if(q.mark&&!places.has(q.id)){
    places.set(q.id,{...q,x:q.point[0],y:q.point[1]})
   }
@@ -130,7 +145,8 @@ const AtlasTravel=(()=>{
    return p
   }
   checkEra(era);check(modes.includes(mode),'Unknown route type.');
-  function road(p){
+  function road(p,date){
+   const roads=network(date);
    if(p.id&&!water.index.get(p.id)?.road)return roads.sites.get(p.id);
    return roads.at({x:p.point[0],y:p.point[1]},1e-5)
   }
@@ -143,8 +159,8 @@ const AtlasTravel=(()=>{
    if(s.reach)check(water.locate(s)?.offset<1e-5,'Point outside the river.');
    return {point:s.point.slice(),reach:s.reach,name:water.paths.get(s.reach)?.name||'Waypoint '+(i+1)}
   }
-  function accessible(s,via){
-   if(via==='road')check(road(s),'Choose a stop on a mapped road.');
+  function accessible(s,via,date=era){
+   if(via==='road')check(road(s,date),'Choose a stop on a mapped road.');
    if(via==='river')check(water.locate(s),'Choose a stop on a mapped river.');
    if(via==='sea')check(ports.has(s.id),'Choose a listed port.')
   }
@@ -152,7 +168,7 @@ const AtlasTravel=(()=>{
    const list=[];
    for(const p of places.values()){
     if(!available(p,era))continue;
-    if(mode==='road'&&!roads.sites.has(p.id)&&!water.index.get(p.id)?.road)continue;
+    if(mode==='road'&&!network(era).sites.has(p.id)&&!water.index.get(p.id)?.road)continue;
     if(mode==='river'&&!water.index.has(p.id))continue;
     if(mode==='sea'&&!ports.has(p.id))continue;
     if(entries.at(-1)?.id!==p.id)list.push({id:p.id,name:label(p,era)})
@@ -171,7 +187,8 @@ const AtlasTravel=(()=>{
    return {parts:[{name:'Sea',points,units:length(points)}],notes,start:approach(A,a),end:approach(B,b)}
   }
   function overland(a,b,date){
-   const path=roads.route(road(a),road(b));check(path,'No mapped road connects these stops.');
+   const roads=network(date);
+   const path=roads.route(road(a,date),road(b,date));check(path,'No mapped road connects these stops.');
    const parts=path.legs.map(l=>({name:l.road,points:l.points.map(point),units:l.units}));
    const notes=[];
    for(const id of path.gaps)if(id!==path.local?.name)notes.push('Transfer at '+(places.get(id)?.name||id)+' excluded.');
@@ -195,6 +212,10 @@ const AtlasTravel=(()=>{
      }
     }
    }
+   for(const part of parts){
+    const note=rules.notes?.[part.name];
+    if(typeof note==='string'&&!notes.includes(note))notes.push(note)
+   }
    for(const hint of rules.cautions||[]){
     const [left,top,right,bottom]=hint.bounds;
     if(hint.eras.includes(date)&&parts.some(p=>p.points.some(([x,y])=>x>=left&&x<=right&&y>=top&&y<=bottom)))notes.push(hint.note)
@@ -204,7 +225,7 @@ const AtlasTravel=(()=>{
    return {parts,notes,start,end,local:!!path.local&&!parts.length}
   }
   function geometry(a,b,e,date){
-   const local=a.id&&b.id&&roads.neighbours(a.id,b.id);
+   const local=a.id&&b.id&&network(date).neighbours(a.id,b.id);
    if(e.mode==='draw'){
     check(Array.isArray(e.path)&&e.path.length>=2&&e.path.every(onSheet)&&equal(a.point,e.path[0])&&equal(b.point,e.path.at(-1)),'Invalid drawn course.');
     return {parts:[{name:'Drawn route',points:e.path,units:length(e.path)}],notes:['Drawn path only.']}
@@ -238,7 +259,7 @@ const AtlasTravel=(()=>{
   function leg(a,b,e,date){
    check(modes.includes(e.mode)&&methods(e.mode).includes(e.method),'Invalid travel mode.');
    check(!a.id||a.id!==b.id,'Choose a different stop.');
-   accessible(a,e.mode);accessible(b,e.mode);
+   accessible(a,e.mode,date);accessible(b,e.mode,date);
    const {parts,notes,local=false,start=a.point,end=b.point}=geometry(a,b,e,date);
    let distance=0,excluded=0,last=start;
    const sections=[];
@@ -292,7 +313,7 @@ const AtlasTravel=(()=>{
     onSheet(value);
     if(mode==='river')next=water.snap(value,tolerance);
     else if(mode==='road'){
-     const hit=roads.at({x:value[0],y:value[1]},tolerance)?.access[0];
+     const hit=network(era).at({x:value[0],y:value[1]},tolerance)?.access[0];
      if(hit)next={point:point(hit)}
     }else next={point:value.slice()}
    }

@@ -118,3 +118,23 @@ test('bounds apply to hand-drawn interiors, imported points and raw taps before 
  p.clear();p.add('a');p.setMode('direct');p.add('d');p.setEra('first');
  assert.throws(()=>Travel.text(p.trip),/unavailable/)
 });
+
+test('Glass Coast restricts a reconstructed road by date across snaps, connections and saved trips',()=>{
+ const base=require('../examples/glass-coast/world.js')
+ const w={...base,eras:['early','survey'],roadRules:{sites:{'Ridge road':base.places.map(p=>p.id)},
+  available:{'Ridge road':['survey']},notes:{'Ridge road':'Reconstructed course.'}}}
+ const p=Travel.create(w,{mode:'road'})
+ p.add('reedhaven');p.add('spire-hill')
+ assert.match(p.trip.legs[0].note,/Reconstructed course/)
+ const saved=p.record('Ridge')
+ p.setEra('early')
+ assert.equal(p.trip.valid,false)
+ p.clear()
+ assert.deepEqual(p.choices(),[])
+ assert.throws(()=>p.add([159,355],1),/mapped route/)
+ assert.throws(()=>p.add('reedhaven'),/mapped road/)
+ p.load(saved)
+ assert.equal(p.trip.era,'survey')
+ assert.ok(p.trip.valid)
+ assert.throws(()=>Travel.create({...w,roadRules:{available:{unknown:['survey']}}}),/Unknown road/)
+})

@@ -63,7 +63,7 @@ function makeRoadNetwork(roads,config,places){
   const pair=roads.map((k,i)=>lines.get(k).at(indexes[i]));
   if(distance(...pair)>maxGap||pair.some(p=>distance(p,sites.get(site).pin)>5))throw new Error('Review shared ends at '+site);
   // A transfer across the same printed town symbol has no mapped mileage.
-  joins.push({pair,gap:site})
+  joins.push({pair,gap:distance(...pair)>1e-7?site:undefined})
  }
  // Two independently located road ends in one documented local junction.
  // The transfer is topological only. It never produces a line or measured miles.

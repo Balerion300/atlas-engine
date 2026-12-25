@@ -366,6 +366,7 @@ function create(canvas,initialScene,options={}){
   if(!next||!valid(next.bounds)||!next.bounds[2]||!next.bounds[3])throw TypeError('Expected positive [x,y,width,height] bounds');
   const reset=!bounds||bounds.some((n,i)=>n!==next.bounds[i]);
   scene=next;bounds=scene.bounds.slice();
+  sketchLayers=(scene.layers||[]).map(l=>({...l,features:l.features?.filter(f=>f.sketch)})).filter(l=>l.features?.length);
   style={...defaults,...scene.style,...options.style};
   index.clear();
   for(const layer of scene.layers||[])for(const f of layer.features||[])if(f.id!=null)index.set(f.id,f);
@@ -530,6 +531,40 @@ function create(canvas,initialScene,options={}){
   if(line.halo!==false)strokePath(ctx,path,{stroke:line.halo||style.paper,width:w+2,opacity:.85},style,1);
   strokePath(ctx,path,{stroke:line.color||style.route,width:w,dash:line.dash},style,1)
  }
+ // Exaggerate a tiny path only in a labelled margin sketch. Snapping and
+ // distance measurements always use the original geographic centreline.
+ let sketches=[],sketchLayers=[];
+ function paintSketches(){
+  sketches=[];
+  if(!style.showLabels)return;
+  for(const layer of sketchLayers){
+   if(!(visibility[layer.id]??(layer.visible!==false))||zoom<(layer.minZoom??0)||zoom>(layer.maxZoom??Infinity))continue;
+   for(const f of layer.features||[]){
+    const d=f.sketch;
+    if(!d||!visible(d,zoom)||!visible(f,zoom)||!f.points?.length)continue;
+    const [l,t,w,h]=envelope(f.points);
+    const p=screen(l+w/2,t+h/2),span=Math.max(w,h);
+    if(!span||span*unit>65||!contains([0,0,width,height],p.x,p.y))continue;
+    const dx=p.x>width/2?-1:1;
+    const x=clamp(p.x+dx*142,63,width-63),y=clamp(p.y+(p.y>height/2?-87:87),53,height-53);
+    if(Math.hypot(x-p.x,y-p.y)<95)continue;
+    const box=[x-59,y-49,118,98];
+    ctx.save();ctx.strokeStyle=style.ink;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle=style.paper;ctx.fillRect(...box);ctx.strokeRect(...box);
+    const path=new Path2D(),points=f.points.map(point=>{
+     const [a,b]=xy(point);return [x+(a-l-w/2)*58/span,y-9+(b-t-h/2)*58/span]
+    });
+    points.forEach(([a,b],i)=>i?path.lineTo(a,b):path.moveTo(a,b));
+    strokePath(ctx,path,{stroke:f.style?.stroke||layer.style?.stroke||style.ink,width:2,dash:[4,3]},style,1);
+    for(const end of [points[0],points.at(-1)])pin(...end,false,3);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=style.ink;
+    ctx.font='12px Georgia, serif';ctx.fillText(d.caption,x,y+34,108);
+    ctx.restore();
+    if(f.id!=null&&(f.selectable??layer.selectable??true))sketches.push({box,id:f.id})
+   }
+  }
+ }
  function paintScene(){
   imageCache.begin();
   const area=extent();
@@ -542,6 +577,7 @@ function create(canvas,initialScene,options={}){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const line of route)paintRoute(line);
   paintMarks();
+  paintSketches();
   if(trail.length)paintRoute({points:trail});
   if(options.onPaint){ctx.save();options.onPaint(ctx,view(),screen);ctx.restore()}
   imageCache.end();plan(t);
@@ -564,6 +600,7 @@ function create(canvas,initialScene,options={}){
  function pick(x,y){
   if(destroyed)return null;
   if(dirty){dirty=false;paintScene()}
+  for(const {box,id} of sketches)if(contains(box,x,y))return id;
   for(const {bounds,p} of mapLayout.texts||[])if(p.id!=null&&p.selectable!==false&&contains(bounds,x,y,2))return p.id;
   for(const {box,p,origin} of mapLayout.marks||[])if(p.id!=null&&p.selectable!==false&&
       (contains(box,x,y,4)||Math.hypot(origin.x-x,origin.y-y)<5))return p.id;

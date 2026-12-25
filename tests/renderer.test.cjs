@@ -127,3 +127,18 @@ test('click consumption, pinch anchor, drag and freehand strokes remain independ
  assert.equal(stroke.length,3);close(stroke[0][1],50);
  assert.equal(events.length,1);r.destroy()
 });
+
+test('Glass Coast short route sketch respects zoom, labels and layer visibility',()=>{
+ const h=host(),route={id:'jetty',points:[[159,355],[160,355]],sketch:{caption:'Reedhaven jetty',minZoom:3}}
+ const r=create(h.canvas,{bounds:[0,0,930,680],layers:[{id:'roads',features:[route]}]})
+ function painted(view){
+  h.calls.length=0;r.setView(view);h.step()
+  return h.calls.some(([k,v])=>k==='text'&&v==='Reedhaven jetty')
+ }
+ const v={x:159,y:355,zoom:8}
+ assert.equal(painted({...v,zoom:2}),false)
+ assert.equal(painted(v),true)
+ r.setLayers({roads:false});assert.equal(painted(v),false)
+ r.setLayers({roads:true});r.setStyle({showLabels:false});assert.equal(painted(v),false)
+ r.destroy()
+})

@@ -194,3 +194,16 @@ console.log(plan.digest, plan.changes.map(c => [c.era,c.maps,c.changed]))
 Use a literal '*' to select all supplied slots. Compare before and after at the same scale. The imported anchor moves to the local origin. Store the original symbol data and apply the translation only once. Recompute the digest before accepting a review and bind approval to your own target ID and source revision too. Never let a drawing choose a destination path. The helper does no file writes. Save accepted overrides separately and retain the prior generation. A newly proposed era must first be registered by the map author.
 
 Only supported editor nodes, local paint and allowlisted attributes are accepted. The adapter supplies trusted before fragments. Review large drawings and check geometry and raster bounds in the target renderer before publishing.
+
+## Roads that change by date
+
+A road drawn from narrative evidence can use its own named vector layer, a contrasting stroke and a dash pattern. Pass the same points to the road network. In the Glass Coast example, to restrict Ridge road to a survey, add an earlier era to the world, then set the following fields before building.
+
+```js
+world.roadRules.available = {'Ridge road':['survey']}
+world.roadRules.notes = {'Ridge road':'Reconstructed course. Mileage is approximate.'}
+```
+
+Set the visible road feature's `available` array to the same dates. Unlisted roads remain available at all dates. The planner excludes inactive roads from stops, free taps, junctions and through routes, including when restoring a saved journey. A layer visibility switch only changes the artwork. Use `available` for historical restrictions. Add a road note to distinguish inferred mileage in journey details. Reuse identical caveats for adjacent sections to show them only once per leg.
+
+For short local features such as a dock approach at Reedhaven, add `sketch:{minZoom:28,caption:'Jetty · sketch'}` to a polyline feature. The canvas reader shows a labelled enlargement while the line spans at most 65 screen pixels. It follows the labels and layer switches. Use a short caption. The sketch is a reading aid. It does not change snapping, coordinates, SVG geometry or mileage.
