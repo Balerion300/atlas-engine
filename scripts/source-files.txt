@@ -20,6 +20,7 @@ docs/rivers.md
 examples/bell-island/map.json
 examples/glass-coast/.gitignore
 examples/glass-coast/build.cjs
+examples/glass-coast/illustration.cjs
 examples/glass-coast/index.html
 examples/glass-coast/style.js
 examples/glass-coast/world.js
@@ -35,6 +36,7 @@ scripts/source-files.txt
 src/bake.cjs
 src/baking.md
 src/build.cjs
+src/illustration.cjs
 src/packs.js
 src/placement.cjs
 src/reader.css
@@ -54,6 +56,7 @@ tests/distribution.test.cjs
 tests/engine.test.cjs
 tests/era-display.test.cjs
 tests/glass-coast.test.cjs
+tests/illustration.test.cjs
 tests/neighbours.test.cjs
 tests/placement.test.cjs
 tests/reader-redirects.test.cjs

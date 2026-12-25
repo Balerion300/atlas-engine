@@ -166,3 +166,13 @@ For a JSON project, use [reader-only builds](reader-only.md) to omit the editabl
 Give the agent the map, the asset directory, what you may distribute, your reference distances and any disputed locations. An example brief follows.
 
 > Turn my sheet into a separate world and art pack. Preserve its viewBox, give each place a stable ID and use the scale bar to calibrate the planner. Keep disputed positions in the gazetteer. Trace documented roads once and use the same points for drawing and travel. Show me a local reader, an editable proof and the result of checking two known distances. List missing references and the files intended for distribution. Keep the work local.
+
+### Draw and edit a symbol in JavaScript
+
+Run `node examples/glass-coast/illustration.cjs` to print an editable SVG with two watchtowers. The second roof has a different colour. The sample is separate from the map so experimenting never overwrites your art pack.
+
+Import `shape, path, group, place, edit, render` from `src/illustration.cjs` in a Node build script. A shape takes a tag, an ordered attribute object and optional children. A path takes its SVG path data and paint attributes. A group adds an Inkscape label. Keep the SVG and Inkscape namespace declarations on the enclosing document as in the example. Child order is paint order. Wrap a node or array with `place(children, x, y, scale, angle)` to scale around the local origin, rotate in degrees and then translate. The default scale is one and rotation is zero. Treat nodes as immutable.
+
+Use `edit(pair, [1,0,1], change)` to replace the roof inside the second placement. The callback returns a new node. Only the addressed branch is copied. Change the shared tower definition before placement to update both. Child indices belong to a particular revision, so store a stable component identifier for long-lived editor selections. Keep the tree as your editable source. Render it to SVG, then export your reader image at its existing viewBox and anchor.
+
+Use trusted local drawing code. This helper escapes text and attributes but is not a sanitizer for uploaded SVG or untrusted URLs. It runs at build time and adds no reader dependency.
