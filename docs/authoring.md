@@ -176,3 +176,21 @@ Import `shape, path, group, place, edit, render` from `src/illustration.cjs` in 
 Use `edit(pair, [1,0,1], change)` to replace the roof inside the second placement. The callback returns a new node. Only the addressed branch is copied. Change the shared tower definition before placement to update both. Child indices belong to a particular revision, so store a stable component identifier for long-lived editor selections. Keep the tree as your editable source. Render it to SVG, then export your reader image at its existing viewBox and anchor.
 
 Use trusted local drawing code. This helper escapes text and attributes but is not a sanitizer for uploaded SVG or untrusted URLs. It runs at build time and adds no reader dependency.
+
+## Import a drawing from Atlas Symbol Editor
+
+[Atlas Symbol Editor](https://github.com/Balerion300/atlas-symbol-editor) saves one drawing as JSON. In a trusted build adapter, load it as data. Supply the available dates, the affected maps and the current SVG fragments from your project. This Glass Coast example previews a change for one survey.
+
+```js
+const {planImport} = require('./src/symbol-import.cjs')
+const {pair} = require('./examples/glass-coast/illustration.cjs')
+const {render} = require('./src/illustration.cjs')
+const file = require('node:fs').readFileSync('Beacon.json','utf8')
+const slots = [{era:'survey', maps:['Glass Coast'], before:render(pair)}]
+const plan = planImport(file, slots, 'survey')
+console.log(plan.digest, plan.changes.map(c => [c.era,c.maps,c.changed]))
+```
+
+Use a literal '*' to select all supplied slots. Compare before and after at the same scale. The imported anchor moves to the local origin. Store the original symbol data and apply the translation only once. Recompute the digest before accepting a review and bind approval to your own target ID and source revision too. Never let a drawing choose a destination path. The helper does no file writes. Save accepted overrides separately and retain the prior generation. A newly proposed era must first be registered by the map author.
+
+Only supported editor nodes, local paint and allowlisted attributes are accepted. The adapter supplies trusted before fragments. Review large drawings and check geometry and raster bounds in the target renderer before publishing.

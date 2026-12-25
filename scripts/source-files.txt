@@ -46,6 +46,7 @@ src/renderer.js
 src/roads.js
 src/svg.cjs
 src/svg.md
+src/symbol-import.cjs
 src/travel.css
 src/travel.js
 tests/bake.test.cjs
@@ -65,5 +66,6 @@ tests/reader-welcome.test.cjs
 tests/renderer.test.cjs
 tests/rivers.test.cjs
 tests/svg.test.cjs
+tests/symbol-import.test.cjs
 tests/travel-example.test.cjs
 tests/travel.test.cjs
