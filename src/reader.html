@@ -21,7 +21,7 @@
  </div>
  <div id="actions">
   <button data-panel="travel" title="Measure and plan a journey" aria-label="Journey"><svg viewBox="0 0 24 24"><path d="M7 5h9a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 0 0 7h8"/><circle cx="5" cy="5" r="2.1"/><circle cx="18" cy="19" r="2.1"/></svg><span>Journey</span></button>
-  <button data-panel="layers" title="Map layers and appearance" aria-label="Layers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>Layers</span></button>
+  <button id="layersToggle" data-panel="layers" title="Map layers and appearance" aria-label="Layers" aria-controls="layers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>Layers</span></button>
   <button data-panel="options" title="Share, export and sources" aria-label="More"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
  </div>
 </header>
@@ -36,9 +36,10 @@
  <nav id="shortcuts" hidden aria-label="Explore regions"></nav>
  <div id="corner"><button id="plus" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="minus" title="Zoom out (−)" aria-label="Zoom out">−</button><button id="fit" title="Whole map (Home)" aria-label="Whole map"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
  <div id="measure"><span id="bar"></span><span id="unit"></span></div>
- <button id="credit" aria-label="About this map">Map sources</button>
+ <button id="credit" title="About this map">Map sources</button>
  <button id="leave" hidden>Exit presentation</button>
  <div id="badge" role="status" hidden></div>
+ <details id="mapKey" hidden><summary>Map key</summary><div id="mapKeyRows"></div></details>
  <aside id="drawer" hidden aria-labelledby="section">
   <div class="drawerHead"><small id="section"></small><button aria-label="Close panel" id="close">×</button></div>
   <section id="place" hidden></section>
@@ -51,6 +52,7 @@
 <dialog id="compare"><header><h2 id="compareName"></h2><button aria-label="Close comparison" id="hideComparison">×</button></header><div id="periods"></div></dialog>
 <dialog id="copy"><h2>Copy this view</h2><input readonly aria-label="View address"><form method="dialog"><button>Done</button></form></dialog>
 <div id="printDetail" hidden></div>
+<div id="printKey" hidden></div>
 <noscript>Enable JavaScript to explore this atlas.</noscript>
 <script src="engine/packs.js"></script><script src="engine/roads.js"></script>
 <script src="engine/renderer.js"></script><script src="engine/travel.js"></script>

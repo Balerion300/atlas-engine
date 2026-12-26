@@ -195,9 +195,15 @@ Use a literal '*' to select all supplied slots. Compare before and after at the 
 
 Only supported editor nodes, local paint and allowlisted attributes are accepted. The adapter supplies trusted before fragments. Review large drawings and check geometry and raster bounds in the target renderer before publishing.
 
+## Illustrations and thematic views
+
+The [companion editor](https://github.com/Balerion300/atlas-symbol-editor) runs offline. On Glass Coast, open Highmere, choose **Settlement** and set **Landmark** to **Current drawing**. Switch between a harbour town and a walled village. Choose **Build around drawing** to keep the original castle as editable layers. **Save JSON** produces one drawing for the import helper above. **Collections** keeps a separate working library of reusable parts and generator settings.
+
+For a map with several interpretations, start with the [Glass Coast overlays](thematic.md). **Market wards** shows a dated boundary. **Pilot’s chart** uses an external [GeoJSON survey](geojson.md) and a separate map key. Each combination can be refined in the reader, shared by link and exported from the project into named layers.
+
 ## Roads that change by date
 
-A road drawn from narrative evidence can use its own named vector layer, a contrasting stroke and a dash pattern. Pass the same points to the road network. In the Glass Coast example, to restrict Ridge road to a survey, add an earlier era to the world, then set the following fields before building.
+A road drawn from narrative evidence can use its own named vector layer, a contrasting stroke and a dash pattern. Pass the same points to the road network. Glass Coast has an earlier `charter` date and a later `survey`. To restrict Ridge road to the survey, set the following fields before building.
 
 ```js
 world.roadRules.available = {'Ridge road':['survey']}

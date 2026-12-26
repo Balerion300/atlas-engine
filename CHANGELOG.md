@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Group optional thematic layers by subject. Show dated boundaries, legend entries and presets, give readers opacity controls, and save or share layer combinations. Print the current key or export it as a separate editable SVG layer.
+- Import geometry from a local GeoJSON file, including multipart features and holes. Export a layer in map units or geographic coordinates using an explicit extent. Glass Coast includes an illustrated pilot’s survey and a separate cultural and historical example.
+
 - Draw connected rivers with optional layer casings in the reader, raster builds and linked SVG strokes. See Lantern Brook on the Glass Coast.
 - Check distances to places and traced lines during compilation. Survey checks stay in the authoring pack.
 - Redirect retired place links within a volume. Search includes historical names and current aliases. Cards, highlights, note visibility and journey choices follow the selected era.

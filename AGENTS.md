@@ -8,6 +8,12 @@ Start with the creator's material and intended use. The [creator brief](docs/cre
 2. Ask only what changes the result. What should a visitor be able to do? Which source settles disagreements? Is there a scale bar or a known distance? Which layers and date should open first? What should the art feel like? What may be shared and how should it be credited?
 3. Use reversible defaults for gaps and explain them. Keep uncertain locations in `world.notes` with `unplaced: true`, use `milesPerUnit: null` for unknown scale and use simple pins where art is missing. Keep restricted material out of the reader.
 
+## Plan illustrations and overlays
+
+If the creator supplied components, preserve their individual layers. The [Symbol Editor](https://github.com/Balerion300/atlas-symbol-editor) can assemble, trace and save new drawings. Use its Glass Coast kit to test import and map anchors. Leave private references outside public folders.
+
+Offer [optional thematic views](docs/thematic.md) when they answer a reader question. Agree on the evidence, dates and default visibility before adding frontiers. Keep a route shown as historical evidence independent from a route available for travel. For [GeoJSON](docs/geojson.md), agree on drawing coordinates or a geographic extent. Verify at least two landmarks and test holes, dates, layer order, legend, opacity, saved combinations and a shared view on a narrow screen. Hidden layers are still distributed.
+
 ## Make a small working map
 
 Use Node.js 20+ from the engine root. Substitute a new project path for `../my-map`. For an existing project, skip initialization.

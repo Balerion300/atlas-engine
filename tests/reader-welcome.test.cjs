@@ -10,7 +10,7 @@ test('Introduction stays out of shared views, search and map controls',{skip:!pr
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
  page.setDefaultTimeout(5000);
- const a=demo(),b=demo(),base='http://reader.test/';
+ const a=demo({themes:false}),b=demo({themes:false}),base='http://reader.test/';
  b.world.id=b.art.world='detail';b.world.name='Detail';
  b.world.eras=[...b.world.eras,'second'];
  const maps=[a,b].map(({world},i)=>({id:world.id,name:world.name,world:i+'.world.js',art:i+'.art.js'}));

@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "atlasCoordinates": "local",
+  "features": [
+    {
+      "type": "Feature", "id": "soundings",
+      "properties": {
+        "name": "The eastern soundings", "kind": "Survey area",
+        "description": "The survey crew sounded the approaches east of the outer bank. The open centre remains uncharted.",
+        "style": {"fill": "#489caa", "stroke": "#214d57", "width": 1.8, "opacity": 0.62}
+      },
+      "geometry": {"type": "Polygon", "coordinates": [
+        [[487,502],[512,493],[567,499],[604,552],[561,583],[503,580],[496,548],[497,523],[487,502]],
+        [[514,523],[519,552],[545,555],[548,529],[514,523]]
+      ]}
+    },
+    {
+      "type": "Feature", "id": "survey-track",
+      "properties": {
+        "name": "The pilot’s log", "kind": "Survey track",
+        "description": "An expedition track. The pilot kept clear of the uncharted patch in the centre.",
+        "style": {"stroke": "#773b6b", "width": 3.2, "dash": [9,4]}
+      },
+      "geometry": {"type": "LineString", "coordinates": [[426,469],[464,491],[495,503],[503,536],[516,565],[560,569],[591,548],[559,509],[518,506],[499,516]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"radius": 4.5, "style": {"fill": "#fff9e0", "stroke": "#773b6b", "width": 2}},
+      "geometry": {"type": "MultiPoint", "coordinates": [[503,536],[516,565],[560,569],[591,548],[559,509],[518,506],[499,516]]}
+    }
+  ]
+}

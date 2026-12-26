@@ -65,6 +65,7 @@ small,.menus label,.field,.groupTitle{font:600 10px/1.4 var(--sans);text-transfo
 .menus label:hover select{color:var(--gold)}
 #dateLabel{min-width:102px}
 #dateLabel select{max-width:105px}
+@media(min-width:641px){#volumeLabel[hidden]~#dateLabel select{max-width:145px}}
 #volume{max-width:154px;min-width:100px}
 .finder{display:flex;align-items:center;color:#cad9d3;gap:9px;position:relative;border:1px solid #6f8581;padding:0 10px;height:39px;border-radius:4px;background:#1f3b40;width:clamp(175px,17vw,310px)}
 .finder:focus-within{border-color:var(--gold)}
@@ -128,6 +129,38 @@ h3{font:normal 19px/1.25 var(--type);margin:15px 0 6px;color:var(--gold)}
 #drawer :is(.primary,.primary:hover){background:#e7c288;color:#14282a;border-color:#e7c288}
 #drawer .switch{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:39px;border-bottom:1px solid #68858345;cursor:pointer;font-size:15px}
 .switch input{accent-color:var(--gold);width:17px;height:17px;cursor:pointer}
+#layers{overflow-wrap:anywhere}
+#drawer:has(#layers:not([hidden])){scroll-padding-top:55px}
+#layers .switch:focus-within{outline:2px solid var(--gold);outline-offset:-2px}
+#layerPreset{font:17px/1.35 var(--type);min-height:44px;color:var(--cream)}
+#drawer .layerSave{margin:0;border:0}
+#drawer .layerSave summary{font:14px/1.4 var(--sans);min-height:40px}
+.layerSave form{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px}
+.layerDetail{padding:0 2px 6px;border-bottom:1px solid var(--line)}
+.layerOpacity{display:flex;align-items:center;gap:10px;font:13px/1.3 var(--sans);color:var(--sage);min-height:44px}
+.layerOpacity input{accent-color:var(--gold);flex:1;min-width:0;height:36px;margin:0;cursor:pointer}
+.layerOpacity span{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+#mapKey{position:absolute;top:14px;left:14px;max-width:min(275px,calc(100% - 28px));max-height:calc(100% - 80px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#112c32fa;border:1px solid #b39767;border-radius:4px;box-shadow:0 2px 8px #0e242b55}
+#mapKey summary{position:sticky;top:0;padding:10px 13px;background:var(--nav);font:16px/1.45 var(--type);color:var(--gold);cursor:pointer}
+#mapKeyRows{padding:0 13px 10px}
+.present #mapKey,#stage:has(#drawer:not([hidden]),#welcome:not([hidden])) #mapKey{display:none}
+.keyGroup{break-inside:avoid}
+.keyGroup+.keyGroup{margin-top:8px}
+.keyGroup strong{display:block;font:normal 16px/1.4 var(--type);overflow-wrap:anywhere}
+.keyRow{display:flex;align-items:center;gap:10px;font:13px/1.4 var(--sans);margin:6px 0;overflow-wrap:anywhere}
+.keyRow :is(canvas,img){display:block;flex:none;width:36px;height:22px;object-fit:contain;background:#f8efd9;border-radius:2px}
+@media screen and (min-width:641px){
+ .layerPreview #chart{margin-left:370px;width:calc(100% - 370px)}
+}
+@media screen and (max-width:640px){
+ .layerPreview #chart{height:46%}
+ #stage.layerPreview #drawer{height:54%;max-height:54%}
+ #layers .switch{min-height:44px}
+}
+@media screen and (max-width:640px) and (max-height:660px){
+ .layerPreview #chart{height:56%}
+ #stage.layerPreview #drawer{height:44%;max-height:44%}
+}
 #drawer .source{display:block;padding:7px 0;font-size:15px;line-height:1.25}
 #drawer .artwork{width:100%;max-height:175px;object-fit:contain;display:block;margin:10px auto 13px}
 #drawer .shield{max-height:64px;width:50px;float:right;margin-left:10px}
@@ -176,3 +209,8 @@ body.present{grid-template-rows:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{display:block;background:white;color:black;height:auto;overflow:visible}#mast,#drawer,#corner,#measure,#leave,#badge,#credit{display:none!important}#stage{width:100%;height:65vh;break-inside:avoid}#printDetail{display:block!important;white-space:pre-wrap;font:13px/1.6 Georgia;margin-top:12px}}
+@media print{
+ #mapKey{display:none!important}
+ #printKey:not(:empty){display:flex!important;flex-wrap:wrap;gap:12px 24px;margin-top:12px;print-color-adjust:exact}
+ #printKey .keyGroup{margin-top:0}
+}

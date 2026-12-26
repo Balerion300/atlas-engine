@@ -6,8 +6,10 @@ const {createHash} = require('node:crypto');
 const {compile} = require('../src/build.cjs');
 const exportSVG = require('../src/svg.cjs');
 const travel = require('../src/travel.js');
+const {fromGeoJSON,toGeoJSON} = require('../src/geojson.cjs');
 const usage = 'node scripts/atlas.cjs init <project-folder> [--json]\n' +
-  'node scripts/atlas.cjs <check|build> <project-folder> [--reader-only] [--json]';
+  'node scripts/atlas.cjs <check|build> <project-folder> [--reader-only] [--json]\n' +
+  'node scripts/atlas.cjs export <project-folder> <layer-id> <new-name.geojson> (--local|--bbox=W,S,E,N) [--json]';
 const stat = file => fs.lstatSync(file, {throwIfNoEntry:false});
 const need = (condition, message) => { if (!condition) throw Error(message); };
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -36,11 +38,48 @@ function media(root, name) {
   return fs.readFileSync(file);
 }
 
-function prepare(root, readerOnly) {
+function readMap(root) {
   const file = path.join(root, 'map.json');
   need(stat(file)?.isFile(), 'Expected map.json. Run init on a new folder to get a starter.');
   const {world, art} = read(file);
   need(world && art, 'map.json needs both world and art objects.');
+  for (const layer of [...(world.layers || []), ...(art.layers || [])]) {
+    if (layer.geojson === undefined) continue;
+    const spec = layer.geojson;
+    need(layer.features === undefined, 'Choose features or geojson in layer ' + layer.id);
+    need(typeof spec?.file === 'string' && /^layers\/[a-z0-9_-][a-z0-9_.-]*\.geojson$/i.test(spec.file),
+      'Use a local source such as layers/survey.geojson in layer ' + layer.id);
+    const folder = path.join(root, 'layers'), source = path.join(root, spec.file);
+    need(stat(folder)?.isDirectory() && stat(source)?.isFile() &&
+      fs.readdirSync(root).includes('layers') && fs.readdirSync(folder).includes(path.basename(source)),
+      'Missing local GeoJSON file, link or letter case mismatch in ' + spec.file);
+    try {
+      layer.features = fromGeoJSON(read(source), {...spec, bounds:world.bounds});
+    } catch (e) { throw Error(spec.file + ' in layer ' + layer.id + ': ' + e.message); }
+    delete layer.geojson;
+  }
+  return {world, art};
+}
+
+function exportLayer(root, args) {
+  const [id, name, frame] = args;
+  need(args.length === 3 && (frame === '--local' || frame.startsWith('--bbox=')), usage);
+  need(/^[a-z0-9_-][a-z0-9_.-]*\.geojson$/i.test(name),
+    'Choose a new .geojson filename in the project root.');
+  const {world, art} = readMap(root);
+  const layers = [...(world.layers || []), ...(art.layers || [])].filter(l => l.id === id);
+  need(layers.length === 1, 'Expected one layer with ID ' + id);
+  const coords = frame === '--local' ? {coordinates:'local'} :
+    {bbox:frame.slice(7).split(',').map(s => s.trim() ? Number(s) : NaN), bounds:world.bounds};
+  const collection = toGeoJSON(layers[0].features, coords);
+  const output = path.join(root,name);
+  need(!stat(output), 'Choose a new filename. This export already exists.');
+  fs.writeFileSync(output, JSON.stringify(collection, null, 2) + '\n', {flag:'wx'});
+  return {layer:id, output, features:collection.features.length};
+}
+
+function prepare(root, readerOnly) {
+  const {world, art} = readMap(root);
   const {data} = compile({title:world.name, maps:[{world, art}]});
   const warnings = [], images = new Set(), symbols = art.symbols || {};
   const [left, top, width, height] = world.bounds;
@@ -128,12 +167,13 @@ function main(args) {
   const [command, folder, ...flags] = args;
   const readerOnly = flags.includes('--reader-only');
   try {
-    need(folder && !folder.startsWith('--') && ['init','check','build'].includes(command) &&
-      new Set(flags).size === flags.length &&
-      flags.every(flag => flag === '--json' || (flag === '--reader-only' && command !== 'init')), usage);
+    need(folder && !folder.startsWith('--') && ['init','check','build','export'].includes(command) &&
+      new Set(flags).size === flags.length && (command === 'export' ||
+      flags.every(flag => flag === '--json' || (flag === '--reader-only' && command !== 'init'))), usage);
     const root = path.resolve(folder);
     let result;
     if (command === 'init') result = init(root);
+    else if (command === 'export') result = exportLayer(root, flags.filter(a => a !== '--json'));
     else {
       const {data, report} = prepare(root, readerOnly);
       result = command === 'build' ? {...report, ...write(root, data)} : report;

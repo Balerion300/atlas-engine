@@ -11,18 +11,24 @@ README.md
 SECURITY.md
 docs/authoring.md
 docs/creator-brief.md
+docs/geojson.md
 docs/glass-coast.svg
 docs/placement.md
 docs/reader-only.md
 docs/redirects.md
 docs/releasing.md
 docs/rivers.md
+docs/thematic.md
 examples/bell-island/map.json
 examples/glass-coast/.gitignore
 examples/glass-coast/build.cjs
+examples/glass-coast/custom-themes.cjs
 examples/glass-coast/illustration.cjs
 examples/glass-coast/index.html
 examples/glass-coast/style.js
+examples/glass-coast/survey.cjs
+examples/glass-coast/survey.geojson
+examples/glass-coast/thematic.cjs
 examples/glass-coast/world.js
 examples/ink-terrain/README.md
 examples/ink-terrain/build.py
@@ -36,6 +42,7 @@ scripts/source-files.txt
 src/bake.cjs
 src/baking.md
 src/build.cjs
+src/geojson.cjs
 src/illustration.cjs
 src/packs.js
 src/placement.cjs
@@ -56,6 +63,7 @@ tests/cli.test.cjs
 tests/distribution.test.cjs
 tests/engine.test.cjs
 tests/era-display.test.cjs
+tests/geojson.test.cjs
 tests/glass-coast.test.cjs
 tests/illustration.test.cjs
 tests/neighbours.test.cjs
@@ -67,5 +75,6 @@ tests/renderer.test.cjs
 tests/rivers.test.cjs
 tests/svg.test.cjs
 tests/symbol-import.test.cjs
+tests/thematic.test.cjs
 tests/travel-example.test.cjs
 tests/travel.test.cjs

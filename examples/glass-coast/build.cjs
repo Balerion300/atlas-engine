@@ -4,6 +4,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const base=require('./world.js'),style=require('./style.js');
 const build=require('../../src/build.cjs');
+const thematic=require('./thematic.cjs');
 
 // Use the original study's coastline, cropped at the four map edges.
 const study=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
@@ -56,7 +57,7 @@ function woodcut(){
  return features
 }
 
-function pack(){
+function pack({themes=true}={}){
  const brook=channel();
  const sailing=[[161,389],[191,434],[297,452],[360,480],[441,466],[492,492],[556,477],
   [600,459],[668,440],[709,455],[733,478],[771,467]];
@@ -130,6 +131,7 @@ function pack(){
   ]
  };
  const art={...style,theme:{...style.colours,iconSize:68,labelSize:17,maxZoom:16},symbols:style.illustrations};
+ if(themes)thematic(world);
  // Each call returns a separate volume. Authors can change a route or an
  // illustration in one copy without modifying the next copy they build.
  return structuredClone({world,art})
@@ -140,6 +142,6 @@ if(require.main===module)build({
  welcome:{
   series:'Atlas Engine',title:'Explore the Glass Coast',
   intro:'Open Journey and choose Road. Add Reedhaven, then Saltbell. Switch to Sea and add Reedhaven to sail home.',
-  maps:[{id:base.id,title:'Start exploring',note:'Select the map title for the river journey and guide.'}]
+  maps:[{id:base.id,title:'Start exploring',note:'Try Market wards in Layers, then change the date. Select the map title for the guide.'}]
  }
 });

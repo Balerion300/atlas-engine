@@ -123,6 +123,48 @@ function space(bounds,scale){
  }
 }
 
+// Put the key beside the drawing, leaving the map coordinates, scale and
+// label layout intact. The backdrop covers any paths beyond a regional crop.
+function marginKey(fields,era,bounds,scale,s,symbols,next){
+ const [x,y,w,h]=bounds,rows=[];
+ for(const field of fields){
+  const entries=field.legend?.filter(r=>!r.available||r.available.includes(era));
+  if(!entries?.length)continue;
+  rows.push({label:field.name||field.id});
+  for(const entry of entries)rows.push({label:entry.label,entry,field})
+ }
+ if(!rows.length)return null;
+ const step=27,capacity=Math.max(1,Math.floor((h*scale-20)/step));
+ const columns=[[]];
+ for(const row of rows){
+  const col=columns.at(-1);
+  if(col.length>=capacity||!row.entry&&col.length===capacity-1&&col.length)columns.push([]);
+  columns.at(-1).push(row)
+ }
+ let width=0;
+ const parts=[];
+ for(const col of columns){
+  let span=0;
+  for(const [i,{label:caption,field,entry}] of col.entries()){
+   let swatch='';
+   if(entry?.type==='symbol'){
+    const item=symbols.lookup(entry.symbol);
+    if(item)swatch=use(item,18,11,26,[.5,.5])
+   }else if(entry){
+    swatch=shape(combinePacks.legendSample(field,entry),{},s,1)
+   }
+   const offset=entry?43:0,size=entry?13:14;
+   span=Math.max(span,offset+textWidth(caption,size,0));
+   const line=lettering({name:caption,weight:entry?'normal':'bold'},s,offset,16,size,0,false);
+   parts.push(group({id:next('key-'+(field?.id||caption)),'inkscape:label':caption,
+    transform:'translate('+num(width+12)+' '+(10+i*step)+')'},swatch+line))
+  }
+  width+=Math.ceil(span)+30
+ }
+ const paper='<rect'+attrs({x:0,y:0,width,height:num(h*scale),fill:s.paper})+'/>';
+ return {width:width/scale,body:group({transform:'translate('+(x+w)+' '+y+') scale('+(1/scale)+')'},paper+parts.join(''))}
+}
+
 function exportSVG(world,art={},options={}){
  const scale=options.scale??1,era=options.era??world.defaultEra;
  const region=options.region&&world.views?.find(v=>v.id===options.region);
@@ -138,7 +180,13 @@ function exportSVG(world,art={},options={}){
  const fit=space(bounds,scale);
  const name=world.name||world.id||'Atlas';
  const title=name+(region?' · '+region.name:'')+(era?' · '+(world.eraNames?.[era]||era):'');
- const hidden=new Set((world.groups||[]).filter(layer=>layer.visible===false).map(layer=>layer.id));
+ const fields=join?.layers||world.layers||[],groups=world.groups||[];
+ const {visibility={},opacity={}}=join?join.layerState(options):options;
+ const available=f=>!f.available||f.available.includes(era);
+ const shown=f=>visibility[f.id]??(f.visible!==false);
+ const alpha=f=>opacity[f.id]??f.opacity;
+ const hidden=new Set([...groups,...fields].filter(f=>!shown(f)||alpha(f)===0).map(f=>f.id));
+ const absent=new Set([...groups,...fields].filter(f=>!available(f)).map(f=>f.id));
  function layer(id,title,children,on=true,opacity){
   const body=Array.isArray(children)?children.join('\n'):children;
   if(!body)return;
@@ -148,7 +196,8 @@ function exportSVG(world,art={},options={}){
  function object(type,p,body){
   const caption=p.name||p.text||p.id||p.kind||type;
   return group({id:next(type+'-'+(p.id||caption)),'inkscape:label':caption,'data-id':p.id,'data-kind':p.kind,
-    'data-layer':p.layer,'data-confidence':p.confidence},label(caption,desc(p))+body)
+    'data-layer':p.layer,'data-confidence':p.confidence,
+    opacity:type!=='feature'&&type!=='detail'&&p.layer?opacity[p.layer]:null},label(caption,desc(p))+body)
  }
  const [l,t,w,h]=bounds;
  layer('paper','Sea and paper','<rect'+attrs({x:l,y:t,width:w,height:h,fill:s.ocean})+'/>');
@@ -156,7 +205,8 @@ function exportSVG(world,art={},options={}){
   const [x,y,width,height]=world.bounds;
   layer('sheet','Base sheet','<image'+attrs({x,y,width,height,'xlink:href':art.sheet,preserveAspectRatio:'none'})+'/>')
  }
- for(const field of join?.layers||world.layers||[]){
+ for(const field of fields){
+  if(!available(field))continue;
   const nodes=[];
   const bands=(field.style?.casings||[]).map(band=>({band,uses:[]}));
   for(const f of field.features||[]){
@@ -181,8 +231,7 @@ function exportSVG(world,art={},options={}){
    if(body)nodes.push(object('feature',f,f.visible===false?group({style:'display:none'},body):body))
   }
   const edges=bands.map(({uses},i)=>group({'inkscape:label':'Casing '+(i+1)},uses.join('')));
-  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),field.visible!==false,field.opacity);
-  if(field.visible===false)hidden.add(field.id)
+  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),shown(field),alpha(field));
  }
  const jobs=[];
  for(const raw of world.places||[]){
@@ -190,12 +239,13 @@ function exportSVG(world,art={},options={}){
   const p=join?join.resolve(raw.id,era):raw;
   if(!p||p.available&&!p.available.includes(era))continue;
   const place={...p,...p.dates?.[era]};
+  if(absent.has(place.layer))continue;
   const key=place.icon||place.symbol||art.defaults?.[place.kind]||place.id;
   const icon=symbols.lookup(key)||(key!==place.id&&symbols.lookup(place.id));
   const arm=art.shields?.[place.id],shield=symbols.lookup((typeof arm==='string'?arm:arm?.[era]||arm?.['*'])||place.shield);
   jobs.push({p:place,key,icon,shield})
  }
- for(const p of world.labels||[])if(inside(p)&&(!p.available||p.available.includes(era)))jobs.push({p,geo:true});
+ for(const p of world.labels||[])if(inside(p)&&available(p)&&!absent.has(p.layer))jobs.push({p,geo:true});
  jobs.sort((a,b)=>rank(a.p)-rank(b.p)||Number(!a.geo)-Number(!b.geo));
  let omitted=0;
  const unavailable=p=>p.visible===false||hidden.has(p.layer);
@@ -287,19 +337,23 @@ function exportSVG(world,art={},options={}){
  layer('names','Place names',names,s.showLabels);
  layer('detail','Further detail · '+omitted+' entries',overflow,false);
  // Unmapped entries remain an editorial list. They receive no map anchor.
- const reports=(world.notes||[]).filter(n=>!n.available||n.available.includes(era));
+ const reports=(world.notes||[]).filter(n=>available(n)&&!absent.has(n.layer));
  for(const [i,n] of reports.entries()){
   const lines=Math.max(1,Math.floor((h*scale-36)/18));
   const x=l+(18+245*Math.floor(i/lines))/scale,y=t+(24+18*(i%lines))/scale;
   notes.push(object('note',n,lettering({...n,name:n.name||n.title||n.id},s,x,y,13/scale,0,false)))
  }
  layer('notes','Gazetteer notes · unplaced',notes,false);
+ const key=options.legend!==false&&marginKey([...groups,...fields].filter(f=>available(f)&&!hidden.has(f.id)),era,bounds,scale,s,symbols,next);
+ if(key)layer('legend','Map key',key.body);
+ const pageWidth=w+(key?.width||0);
  const info={world:world.id,version:world.version,era,art:art.id,scale,region:region?.id,bounds,
+   layerPreset:options.layerPreset,visibility:options.visibility,opacity:options.opacity,
    contacts:world.links,credits:world.credits,notes:reports,
    omittedFromPrintedView:omitted,illustrations:pictures.length,shields:shields.length,geographicNames:geo.length,placeNames:names.length};
  return '<?xml version="1.0" encoding="UTF-8"?>\n'+
   '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:xlink="http://www.w3.org/1999/xlink"'+
-  attrs({width:num(w*scale),height:num(h*scale),viewBox:bounds.join(' '),'stroke-linejoin':'round','stroke-linecap':'round','font-family':s.font})+'>\n'+
+  attrs({width:num(pageWidth*scale),height:num(h*scale),viewBox:[l,t,pageWidth,h].join(' '),'stroke-linejoin':'round','stroke-linecap':'round','font-family':s.font})+'>\n'+
   label(title,(world.about||[]).join(' '))+'\n<metadata>'+esc(JSON.stringify(info))+'</metadata>\n'+
   '<defs>\n'+symbols.defs.join('\n')+'\n</defs>\n'+layers.join('\n')+'\n</svg>\n'
 }

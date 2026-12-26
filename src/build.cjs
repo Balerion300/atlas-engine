@@ -113,8 +113,11 @@ function compile({title='Atlas',maps,welcome}){
   }
   // Only search fields travel in the common catalog. A second volume's
   // terrain, evidence, and images stay unloaded until the reader switches.
+  const absent=new Set([...volume.layers,...world.groups||[]]
+   .filter(g=>g.available&&!g.available.includes(world.defaultEra)).map(g=>g.id));
   const search=maps.length>1&&world.catalogSearch!==false?
-   [...world.places,...(world.labels||[]),...(world.notes||[])].filter(p=>p.catalogSearch!==false&&(!p.available||p.available.includes(world.defaultEra)))
+   [...world.places,...(world.labels||[]),...(world.notes||[])].filter(p=>p.catalogSearch!==false&&
+     (!p.available||p.available.includes(world.defaultEra))&&!absent.has(p.dates?.[world.defaultEra]?.layer??p.layer))
     .map(p=>{
      const current=p.dates?.[world.defaultEra],name=current?.name||p.name;
      const aliases=new Set([...(p.aliases||[]),...(current?.aliases||[]),p.name,...Object.values(p.dates||{}).map(d=>d.name)]);

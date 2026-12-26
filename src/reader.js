@@ -75,16 +75,28 @@ function open(world,art){
   }catch{}
  }
  let era=world.eras.includes(query.get('era'))?query.get('era'):world.defaultEra;
- let renderer,planner,active='',selected=null,scene,index,trip,connections=false,theme=art.theme||{},visible={};
+ let renderer,planner,active='',selected=null,scene,index,trip,connections=false,theme=art.theme||{};
  const flagKeys=['showIcons','showLabels','showPins','showShields','autoIcons'];
  const flags=Object.fromEntries(flagKeys.map(k=>[k,query.has(k)?readBool(k):theme[k]!==false]));
  const dates=world.eraNames||{},panels=['place','about','options','travel','layers'];
  const titles={place:'Gazetteer',about:'Atlas guide',layers:'Map layers',travel:'Plan a journey',options:'Tools & sources'};
+ const fields=adapter.layers,groups=world.groups||[];
+ const controls=[...groups,...fields].filter(g=>g.control!==false);
+ const presets=world.layerPresets||[];
+ const thematic=presets.length||controls.some(g=>g.category||g.adjustable||g.legend?.length);
+ const inEra=p=>!p.available||p.available.includes(era);
+ const preset=presets.find(p=>p.id===query.get('preset')&&inEra(p));
+ const {visibility:visible,opacity}=adapter.layerState({era,layerPreset:preset?.id});
  const hidden=new Set((query.get('hide')||'').split(','));
  const extra=new Set((query.get('show')||'').split(','));
- const fields=adapter.layers,groups=world.groups||[];
- for(const g of [...fields,...groups])visible[g.id]=extra.has(g.id)||(!hidden.has(g.id)&&g.visible!==false);
- const onMap=(p)=>!p.layer||visible[p.layer]!==false;
+ const levels=new Map((query.get('opacity')||'').split(',').map(s=>s.split(':')).filter(pair=>pair.length===2));
+ for(const g of controls){
+  if(extra.has(g.id))visible[g.id]=true;
+  else if(hidden.has(g.id))visible[g.id]=false;
+  const raw=levels.get(g.id);
+  if(g.adjustable&&raw?.trim()&&Number(raw)>=0&&Number(raw)<=1)opacity[g.id]=Number(raw)
+ }
+ const onMap=p=>!p.layer||visible[p.layer]!==false&&opacity[p.layer]!==0;
  // The introduction leaves the chart's size, fit and journey draft intact.
  // Deep links bypass it even when the browser disallows persistent storage.
  const welcomeKey='atlas.welcome.v1.'+location.pathname;
@@ -164,10 +176,12 @@ function open(world,art){
   return (detail&&drawing(item?.detail?.symbol)?.url)||item?.url
  }
  function prepare(){
+  const absent=new Set([...groups,...fields].filter(f=>!inEra(f)).map(f=>f.id));
   const sites=[];
   for(const id of adapter.ids){
    const q=adapter.resolve(id,era);if(!q)continue;
    const p={...q,...q.dates?.[era]};
+   if(absent.has(p.layer))continue;
    p.aliases=[...new Set([...(q.aliases||[]),...(q.dates?.[era]?.aliases||[]),
     q.name,...Object.values(q.dates||{}).map(d=>d?.name)].filter(Boolean))];
    const arm=art.shields?.[id];
@@ -182,14 +196,13 @@ function open(world,art){
   }));
   // Filter the same labels and features for painting, picking and search.
   // Keep the source arrays intact so another era can restore them.
-  const inEra=p=>!p.available||p.available.includes(era);
-  const labels=(world.labels||[]).filter(inEra);
-  const layers=fields.map(l=>l.features?.some(f=>f.available)?{...l,features:l.features.filter(inEra)}:l);
+  const labels=(world.labels||[]).filter(p=>inEra(p)&&!absent.has(p.layer));
+  const layers=fields.filter(inEra).map(l=>l.features?.some(f=>f.available)?{...l,features:l.features.filter(inEra)}:l);
   // Named paths need their parent layer in search, even when it is hidden.
   const items=layers.flatMap(l=>l.features?.filter(f=>f.id&&f.name).map(f=>({...f,layer:l.id}))||[]);
-  index=new Map([...sites,...labels,...items,...(world.notes||[]).filter(inEra),...missing].filter(r=>r.id).map(r=>[r.id,r]));
+  index=new Map([...sites,...labels,...items,...(world.notes||[]).filter(n=>inEra(n)&&!absent.has(n.layer)),...missing].filter(r=>r.id).map(r=>[r.id,r]));
   const tiles=art.sheet?{url:art.sheet,maxLevel:0}:art.tiles;
-  scene={bounds:world.bounds,tiles,layers,style:{...theme,...flags},places:sites.filter(onMap),labels:labels.filter(onMap),symbols:art.symbols};
+  scene={bounds:world.bounds,tiles,layers,style:{...theme,...flags},places:sites,labels,symbols:art.symbols};
   const shortcuts=$('shortcuts');shortcuts.replaceChildren();
   for(const [region,id] of world.highlights||[]){
    const area=world.views.find(a=>a.id===region),item=index.get(id);
@@ -201,14 +214,21 @@ function open(world,art){
  }
  function display(next){
   welcomeDismiss();
+  const returnToLayers=active==='layers'&&!next&&$('drawer').contains(document.activeElement);
   if(connections){connections=false;renderTrip(trip)}
   active=next;
   for(const id of panels)$(id).hidden=id!==next;
   $('section').textContent=titles[next]||'';
   $('drawer').hidden=!next;$('drawer').scrollTop=0;
+  // Keep the map centre and zoom while making room to preview overlays.
+  const preview=!!thematic&&next==='layers';
+  if($('stage').classList.contains('layerPreview')!==preview){
+   $('stage').classList.toggle('layerPreview',preview);renderer.resize()
+  }
   document.querySelectorAll('[data-panel]').forEach(n=>n.setAttribute('aria-expanded',String(n.dataset.panel===next)));
   if(next==='options')tools();
   else if(next!=='place'){selected=null;renderer.setSelection(null)}
+  if(returnToLayers)$('layersToggle').focus();
   refreshDrawing();updateScale(renderer.getView())
  }
  function closePanel(){
@@ -220,7 +240,10 @@ function open(world,art){
  }
  function boundsOf(points){
   let x=Infinity,y=Infinity,x2=-Infinity,y2=-Infinity;
-  for(const [a,b] of points){x=Math.min(x,a);y=Math.min(y,b);x2=Math.max(x2,a);y2=Math.max(y2,b)}
+  for(const point of points){
+   const [a,b]=Array.isArray(point)?point:[point.x,point.y];
+   x=Math.min(x,a);y=Math.min(y,b);x2=Math.max(x2,a);y2=Math.max(y2,b)
+  }
   return [x,y,Math.max(1,x2-x),Math.max(1,y2-y)]
  }
  // Leave the drawer, zoom controls and scale outside the fitted content.
@@ -262,7 +285,7 @@ function open(world,art){
   const unavailable=index.get(selected)?.alternate;
   era=y;$('era').value=era;reflectDate();prepare();
   if(!fromTrip)planner.setEra(era);
-  renderer.setScene(scene);renderer.setLayers(visible);
+  renderer.setScene(scene);renderer.setLayers(visible,opacity);switches();
   if(active==='options'){
    if(!index.has(selected)){selected=null;renderer.setSelection(null)}
    display('options')
@@ -331,9 +354,12 @@ function open(world,art){
    const names=[hideLayer&&(layer?.name||p.layer),hideName&&'Names'].filter(Boolean);
    append(box,'p','Hidden by your layer settings · '+names.join(', '),'note');
    button(box,'Show on map',()=>{
-    if(hideLayer)visible[p.layer]=true;
+    if(hideLayer){
+     visible[p.layer]=true;
+     if(opacity[p.layer]===0)opacity[p.layer]=layer?.opacity||1
+    }
     if(hideName)flags.showLabels=true;
-    prepare();renderer.setScene(scene);renderer.setLayers(visible);switches();inspect(id)
+    renderer.setStyle(flags);renderer.setLayers(visible,opacity);switches();inspect(id)
    },true)
   }
   if(icon){
@@ -373,7 +399,7 @@ function open(world,art){
   }
   if(p.confidence)append(box,'p',p.confidence,'note');
   if(p.target)button(box,p.target.title,()=>navigate(p.target.link),true);
-  if(scene.places.some(q=>q.id===id)&&p.route!==false)button(box,'Add to journey',()=>{
+  if(onMap(p)&&scene.places.some(q=>q.id===id)&&p.route!==false)button(box,'Add to journey',()=>{
    display('travel');if(planner.add(id))frameTrip(planner.trip)
   });
   button(box,'Copy view link',share);
@@ -426,29 +452,178 @@ function open(world,art){
   if(planner.mode!=='draw')planner.add(p&&p.route!==false?id:[x,y],tolerance);
   return true
  }
+ function swatch(parent,layer,entry){
+  const row=append(parent,'div',null,'keyRow');
+  const item=entry.type==='symbol'?AtlasRenderer.symbol(entry.symbol,art.symbols):null;
+  if(item?.url){
+   const img=append(row,'img');img.alt='';img.src=item.url
+  }else{
+   const canvas=append(row,'canvas');canvas.width=108;canvas.height=66;canvas.setAttribute('aria-hidden','true');
+   const ctx=canvas.getContext('2d');ctx.scale(3,3);
+   let features;
+   if(item){
+    const [x,y,w,h]=item.viewBox||[0,0,item.width||1,item.height||1];
+    const k=Math.min(32/w,20/h);
+    ctx.translate(18,11);ctx.scale(k,k);ctx.translate(-x-w/2,-y-h/2);
+    features=(item.paths||[item]).map(p=>typeof p==='string'?{d:p}:p)
+   }else features=[combinePacks.legendSample(layer,entry)];
+   AtlasRenderer.drawLayers(ctx,[{features}],{style:theme})
+  }
+  append(row,'span',entry.label)
+ }
+ function renderKey(box){
+  box.replaceChildren();
+  for(const g of [...groups,...fields]){
+   const rows=g.legend?.filter(inEra);
+   if(!rows?.length||!inEra(g)||!visible[g.id]||opacity[g.id]===0)continue;
+   const section=append(box,'div',null,'keyGroup');
+   append(section,'strong',g.name||g.id);
+   for(const entry of rows)swatch(section,g,entry)
+  }
+ }
+ function refreshKey(){
+  renderKey($('mapKeyRows'));
+  $('mapKey').hidden=!$('mapKeyRows').childElementCount
+ }
+ window.addEventListener('beforeprint',()=>renderKey($('printKey')));
+ // A combination is local to this volume and version. Names never enter a
+ // shared link, which carries the individual switches and opacity levels.
+ const storageKey='atlas.layers.v1.'+location.pathname+'.'+world.id+'.'+world.version;
+ const snapshot=()=>({
+  visibility:Object.fromEntries(controls.map(g=>[g.id,visible[g.id]])),
+  opacity:Object.fromEntries(controls.filter(g=>g.adjustable).map(g=>[g.id,opacity[g.id]])),
+  style:{...flags}
+ });
+ function validView(v){
+  return typeof v?.name==='string'&&v.name.trim()&&v.name.length<=60&&
+   flagKeys.every(k=>typeof v.style?.[k]==='boolean')&&controls.every(({id,adjustable})=>
+    typeof v.visibility?.[id]==='boolean'&&(!adjustable||Number.isFinite(v.opacity?.[id])&&v.opacity[id]>=0&&v.opacity[id]<=1))
+ }
+ let savedLayers=[];
+ if(thematic)try{
+  const rows=JSON.parse(localStorage.getItem(storageKey));
+  if(Array.isArray(rows))savedLayers=rows.filter(validView)
+ }catch{}
+ function saveLayers(rows){
+  try{
+   if(rows.length)localStorage.setItem(storageKey,JSON.stringify(rows));else localStorage.removeItem(storageKey);
+   savedLayers=rows;return true
+  }catch{flash('This browser cannot save layers. Copy a view link to keep these settings.');return false}
+ }
+ function applyLayers(state,focus){
+  for(const g of controls){
+   visible[g.id]=state.visibility[g.id];
+   if(g.adjustable)opacity[g.id]=state.opacity[g.id]
+  }
+  for(const k of flagKeys)flags[k]=state.style?.[k]??(theme[k]!==false);
+  renderer.setStyle(flags);renderer.setLayers(visible,opacity);
+  switches();$(focus)?.focus()
+ }
+ function combinations(box){
+  const select=append(box,'select',null,'atlasField');
+  select.id='layerPreset';select.setAttribute('aria-label','Layer combination');
+  const custom=new Option('Custom layers','');custom.disabled=true;select.add(custom);
+  const choices=new Map();
+  function option(parent,name,id,state){
+   parent.append(new Option(name,id));choices.set(id,state)
+  }
+  option(select,'Map defaults','defaults',adapter.layerState({era}));
+  const available=presets.filter(inEra);
+  if(available.length){
+   const list=append(select,'optgroup');list.label='Atlas views';
+   for(const p of available)option(list,p.name,'preset-'+p.id,adapter.layerState({era,layerPreset:p.id}))
+  }
+  if(savedLayers.length){
+   const list=append(select,'optgroup');list.label='Saved on this device';
+   savedLayers.forEach((v,i)=>option(list,v.name,'saved-'+i,v))
+  }
+  select.onchange=()=>applyLayers(choices.get(select.value),'layerPreset');
+  const edit=append(box,'details',null,'layerSave');
+  append(edit,'summary','Save or share layers');
+  const form=append(edit,'form'),name=append(form,'input',null,'atlasField');
+  name.type='text';name.maxLength=60;name.placeholder='Name this combination';name.setAttribute('aria-label',name.placeholder);
+  const save=button(form,'Save');save.type='submit';
+  name.oninput=()=>{save.textContent=savedLayers.some(v=>v.name===name.value.trim())?'Update':'Save'};
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const value=name.value.trim();
+   if(!value){name.focus();return}
+   const next=[...savedLayers.filter(v=>v.name!==value),{name:value,...snapshot()}];
+   if(saveLayers(next)){switches();$('layerPreset').focus();flash('Layers saved on this device.')}
+  };
+  const remove=button(edit,'Remove saved combination',()=>{
+   if(saveLayers(savedLayers.filter(v=>v!==choices.get(select.value)))){
+    switches();$('layerPreset').focus();flash('Saved combination removed.')
+   }
+  });
+  button(edit,'Copy view link',share);
+  function reflect(){
+   // Prefer a reader's named combination over a matching built-in view.
+   const match=[...choices].reverse().find(([,v])=>controls.every(g=>v.visibility[g.id]===visible[g.id]&&
+     (!g.adjustable||v.opacity[g.id]===opacity[g.id]))&&flagKeys.every(k=>(v.style?.[k]??(theme[k]!==false))===flags[k]));
+   select.value=match?.[0]||'';
+   remove.hidden=!select.value.startsWith('saved-')
+  }
+  reflect();return reflect
+ }
  function switches(){
   const box=$('layers');box.replaceChildren();
-  const section=t=>append(box,'div',t,'groupTitle');
-  function row(title,on,fn){const l=append(box,'label',title,'switch'),input=append(l,'input');input.type='checkbox';input.checked=on;input.onchange=()=>fn(input.checked)}
-  section('Lettering & symbols');
-  const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom'};
-  for(const key of flagKeys){
-   if(key==='showShields'&&!art.shields)continue;
-   row(labels[key],flags[key],value=>{flags[key]=value;renderer.setStyle(flags)})
+  const reflect=thematic?combinations(box):()=>{};
+  function section(title){
+   const group=append(box,'div');group.setAttribute('role','group');group.setAttribute('aria-label',title);
+   append(group,'div',title,'groupTitle');return group
   }
-  const controls=[...groups,...fields.filter(g=>g.control!==false)];
-  if(controls.length)section('Geography');
-  for(const group of controls)row(group.name||group.id,visible[group.id],value=>{
-   visible[group.id]=value;
-   if(groups.includes(group)){prepare();renderer.setScene(scene)}
-   renderer.setLayers(visible)
-  });
+  function row(parent,title,on,fn){
+   const l=append(parent,'label',title,'switch'),input=append(l,'input');
+   input.type='checkbox';input.checked=on;input.onchange=()=>{fn(input.checked);reflect()}
+  }
+  function lettering(){
+   const group=section('Lettering & symbols');
+   const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom'};
+   for(const key of flagKeys){
+    if(key==='showShields'&&!art.shields)continue;
+    row(group,labels[key],flags[key],value=>{flags[key]=value;renderer.setStyle(flags)})
+   }
+  }
+  if(!thematic)lettering();
+  const categories=new Map();
+  for(const g of controls.filter(inEra)){
+   const title=g.category||'Geography';
+   if(!categories.has(title))categories.set(title,[]);
+   categories.get(title).push(g)
+  }
+  for(const [title,items] of [...categories].sort(([a],[b])=>Number(a==='Geography')-Number(b==='Geography'))){
+   const group=section(title);
+   for(const g of items){
+    const name=g.name||g.id,rows=g.legend?.filter(inEra);
+    let detail;
+    row(group,name,visible[g.id],value=>{
+     visible[g.id]=value;
+     if(detail)detail.hidden=!value;
+     renderer.setLayers(visible);refreshKey()
+    });
+    if(!g.adjustable&&!rows?.length)continue;
+    detail=append(group,'div',null,'layerDetail');detail.hidden=!visible[g.id];
+    if(g.adjustable){
+     const label=append(detail,'label','Opacity','layerOpacity'),slider=append(label,'input'),level=append(label,'span');
+     slider.type='range';slider.min=0;slider.max=100;slider.step=1;slider.value=Math.round(opacity[g.id]*100);
+     slider.setAttribute('aria-label',name+' opacity');
+     const percent=()=>{level.textContent=slider.value+'%';slider.setAttribute('aria-valuetext',level.textContent)};
+     percent();
+     slider.oninput=()=>{
+      const old=opacity[g.id];
+      opacity[g.id]=Number(slider.value)/100;
+      percent();renderer.setLayers(visible,opacity);reflect();
+      if(!old||!opacity[g.id])refreshKey()
+     }
+    }
+    for(const entry of rows||[])swatch(detail,g,entry)
+   }
+  }
+  if(thematic)lettering();
   if(world.layerNote)append(box,'p',world.layerNote,'note');
-  button(box,'Restore defaults',()=>{
-   for(const k of flagKeys)flags[k]=theme[k]!==false;
-   for(const g of controls)visible[g.id]=g.visible!==false;
-   prepare();renderer.setScene(scene);renderer.setLayers(visible);switches()
-  })
+  button(box,'Restore defaults',()=>applyLayers(adapter.layerState({era}),thematic?'layerPreset':'restoreLayers')).id='restoreLayers';
+  refreshKey()
  }
  function find(){
   const key=fold($('search').value),box=$('matches');box.replaceChildren();box.hidden=!key;if(!key)return;
@@ -491,6 +666,8 @@ function open(world,art){
    const list=[...fields,...groups].filter(g=>visible[g.id]===on&&(g.visible!==false)!==on);
    if(list.length)q.set(name,list.map(g=>g.id).join(','))
   }
+  const changed=controls.filter(g=>g.adjustable&&opacity[g.id]!== (g.opacity??1));
+  if(changed.length)q.set('opacity',changed.map(g=>g.id+':'+opacity[g.id]).join(','));
   return address.href
  }
  function share(){
@@ -601,7 +778,11 @@ function open(world,art){
  $('leave').onclick=()=>present(false);
  $('close').onclick=closePanel;
  $('hideComparison').onclick=()=>$('compare').close();
- for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>active===b.dataset.panel?closePanel():display(b.dataset.panel);
+ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=e=>{
+  if(active===b.dataset.panel){closePanel();return}
+  display(b.dataset.panel);
+  if(active==='layers'&&e.detail===0)$('layerPreset')?.focus()
+ };
  $('search').oninput=find;
  $('search').onkeydown=$('matches').onkeydown=e=>{
   const first=$('matches').querySelector('button');
@@ -630,7 +811,7 @@ function open(world,art){
   onSelect:id=>{if(!document.body.classList.contains('present'))inspect(id,true)},
   onHover:id=>{$('chart').title=index.get(id)?.name||''}
  });
- renderer.setLayers(visible);
+ renderer.setLayers(visible,opacity);
  planner=AtlasTravel.mount($('travel'),world,{era,onChange:renderTrip,onFit:frameTrip,onMode:refreshDrawing,onPrint:printMap,onEra:y=>changeEra(y,true)});
  switches();display('');
  welcomeSetup();
@@ -654,7 +835,7 @@ function open(world,art){
   if(index.has(id))inspect(id)
  });
  // Allow the host to build tooling around the same reader without private state.
- window.atlas={world,art,renderer,planner,inspect,display,changeEra,url,fit,get era(){return era},get active(){return active},get selected(){return selected}};
+ window.atlas={world,art,renderer,planner,inspect,display,changeEra,url,fit,layerState:()=>({era,...snapshot()}),get era(){return era},get active(){return active},get selected(){return selected}};
 }
 maps();
 Promise.all([load(current.world),load(current.art)]).then(()=>open(window.atlasWorld,window.atlasArt)).catch(e=>{

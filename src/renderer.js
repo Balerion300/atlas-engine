@@ -79,15 +79,18 @@ function casingStyle(style,band){
 }
 // Standalone layer painting for previews and raster tile baking. Set the
 // context transform to the world-to-output transform before calling.
-function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibility={},selected=null,hits}={}){
+function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibility={},opacity={},era,selected=null,hits}={}){
  const palette={...defaults,...style};
  for(const layer of layers||[]){
   if(!(visibility[layer.id]??(layer.visible!==false))||zoom<(layer.minZoom??0)||zoom>(layer.maxZoom??Infinity))continue;
+  const alpha=opacity[layer.id]??layer.opacity??1;
+  if(!alpha||era&&layer.available&&!layer.available.includes(era))continue;
   if(bounds&&layer.bounds&&!near(bounds,layer.bounds))continue;
-  ctx.save();ctx.globalAlpha*=layer.opacity??1;
+  ctx.save();ctx.globalAlpha*=alpha;
   const bands=layer.style?.casings;
   const lines=bands?.length?[]:null;
   for(const f of layer.features||[]){
+   if(era&&f.available&&!f.available.includes(era))continue;
    if(!visible(f,zoom)||bounds&&f.bounds&&!near(bounds,f.bounds))continue;
    const obj=geometry(f),box=f.bounds||obj.bounds;
    if(bounds&&box&&!near(bounds,box))continue;
@@ -323,7 +326,7 @@ function create(canvas,initialScene,options={}){
  const win=canvas.ownerDocument.defaultView,doc=canvas.ownerDocument;
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)throw Error('A 2D canvas is required');
- let scene,bounds,style,places=[],labels=[],visibility={},selection=null,route=[];
+ let scene,bounds,style,places=[],labels=[],visibility={},opacity={},selection=null,route=[];
  let width=1,height=1,dpr=1,cx=0,cy=0,zoom=1,unit=1,level=0;
  let frame=0,tween=null,forecast=0,hover=null,destroyed=false,started=false,ready=false;
  let changed=true,dirty=true,layoutDirty=true,geometryDirty=true;
@@ -338,7 +341,7 @@ function create(canvas,initialScene,options={}){
  const extent=()=>[cx-width/(2*unit),cy-height/(2*unit),width/unit,height/unit];
  const source=url=>options.baseURL||scene.baseURL?new URL(url,new URL(options.baseURL||scene.baseURL,doc.baseURI)).href:url;
  const fitted=()=>fitScale(bounds,width,height,Math.min(style.fitPadding,width*.2,height*.2));
- const hasLayer=o=>!o.layer||visibility[o.layer]!==false;
+ const hasLayer=o=>!o.layer||visibility[o.layer]!==false&&opacity[o.layer]!==0;
  function repaint(){
   dirty=true;
   if(!destroyed&&!frame)frame=win.requestAnimationFrame(render)
@@ -373,7 +376,7 @@ function create(canvas,initialScene,options={}){
   for(const item of [...scene.labels||[],...scene.places||[]])if(item.id!=null)index.set(item.id,item);
   places=[...scene.places||[]];labels=scene.labels||[];
   if(reset){
-   visibility={};selection=null;route=[];
+   visibility={};opacity={};selection=null;route=[];
    ({x:cx,y:cy}=center(bounds));zoom=1
   }
   started=false;ready=false;tween=null;previous=null;
@@ -465,7 +468,7 @@ function create(canvas,initialScene,options={}){
    layerContext.resetTransform();layerContext.clearRect(0,0,W,H);
    layerContext.setTransform(unit*dpr,0,0,unit*dpr,-b[0]*unit*dpr,-b[1]*unit*dpr);
    featureHits=[];
-   drawLayers(layerContext,scene.layers,{style,zoom,pixelsPerUnit:unit,bounds:b,visibility,selected:selection,hits:featureHits});
+   drawLayers(layerContext,scene.layers,{style,zoom,pixelsPerUnit:unit,bounds:b,visibility,opacity,era:scene.era,selected:selection,hits:featureHits});
    previous={area:b,unit,cx,cy,w:width,h:height};geometryDirty=false
   }
   const pos=screen(previous.area[0],previous.area[1]),k=unit/previous.unit;
@@ -494,14 +497,18 @@ function create(canvas,initialScene,options={}){
    mapLayout=layout(ctx,places.filter(hasLayer),labels.filter(hasLayer),scene,style,view(),screen,selection);
    layoutDirty=false
   }
-  for(const {origin,x,y} of mapLayout.marks)if(origin.x!==x||origin.y!==y){
+  const alpha=ctx.globalAlpha;
+  const fade=p=>{ctx.globalAlpha=alpha*(p.layer?opacity[p.layer]??1:1)};
+  for(const {origin,x,y,p} of mapLayout.marks)if(origin.x!==x||origin.y!==y){
+   fade(p);
    ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(x,y);
    ctx.strokeStyle=style.ink;ctx.lineWidth=1;ctx.stroke();
    if(style.showPins)pin(origin.x,origin.y,false,2.4)
   }
-  for(const {x,y,focus,radius} of mapLayout.pins)pin(x,y,focus,radius);
+  for(const {x,y,focus,radius,p} of mapLayout.pins){fade(p);pin(x,y,focus,radius)}
   for(let i=mapLayout.marks.length-1;i>=0;i--){
-   const {x,y,box,focus,main,icon,seal,shield}=mapLayout.marks[i];
+   const {x,y,box,focus,main,icon,seal,shield,p}=mapLayout.marks[i];
+   fade(p);
    if(focus){
     ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=style.selected;ctx.lineWidth=1.9;
     ctx.beginPath();ctx.ellipse(box[0]+box[2]/2,box[1]+box[3]/2,box[2]/2+5,box[3]/2+5,0,0,Math.PI*2);
@@ -510,10 +517,11 @@ function create(canvas,initialScene,options={}){
    const a=main&&picture(icon,main),b=seal&&picture(shield,seal);
    if(!a&&!b&&(main||seal)&&style.showPins)pin(x,y,focus)
   }
+  ctx.globalAlpha=alpha;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(let i=mapLayout.texts.length-1;i>=0;i--){
    const {u,v,p,words,font,angle,spacing,focus}=mapLayout.texts[i];
-   ctx.save();ctx.translate(u,v);ctx.rotate(angle);ctx.font=font;
+   ctx.save();fade(p);ctx.translate(u,v);ctx.rotate(angle);ctx.font=font;
    if('letterSpacing' in ctx)ctx.letterSpacing=spacing+'px';
    ctx.fillStyle=focus?style.selected:paint(p.color,style)||style.ink;
    ctx.strokeStyle=paint(p.halo,style)||style.paper;ctx.lineWidth=p.haloWidth??3;
@@ -539,7 +547,10 @@ function create(canvas,initialScene,options={}){
   if(!style.showLabels)return;
   for(const layer of sketchLayers){
    if(!(visibility[layer.id]??(layer.visible!==false))||zoom<(layer.minZoom??0)||zoom>(layer.maxZoom??Infinity))continue;
+   const alpha=opacity[layer.id]??layer.opacity??1;
+   if(!alpha||scene.era&&layer.available&&!layer.available.includes(scene.era))continue;
    for(const f of layer.features||[]){
+    if(scene.era&&f.available&&!f.available.includes(scene.era))continue;
     const d=f.sketch;
     if(!d||!visible(d,zoom)||!visible(f,zoom)||!f.points?.length)continue;
     const [l,t,w,h]=envelope(f.points);
@@ -549,7 +560,7 @@ function create(canvas,initialScene,options={}){
     const x=clamp(p.x+dx*142,63,width-63),y=clamp(p.y+(p.y>height/2?-87:87),53,height-53);
     if(Math.hypot(x-p.x,y-p.y)<95)continue;
     const box=[x-59,y-49,118,98];
-    ctx.save();ctx.strokeStyle=style.ink;ctx.lineWidth=1;
+    ctx.save();ctx.globalAlpha*=alpha;ctx.strokeStyle=style.ink;ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle=style.paper;ctx.fillRect(...box);ctx.strokeRect(...box);
     const path=new Path2D(),points=f.points.map(point=>{
@@ -724,7 +735,11 @@ function create(canvas,initialScene,options={}){
  return {
   setScene,setView,getView:view,fit,zoomAt,focus,resize,pick,worldToScreen:screen,screenToWorld:world,
   setStyle(next){style={...style,...next};resize();invalidate()},
-  setLayers(next){Object.assign(visibility,next);invalidate()},
+  setLayers(next,alpha){
+   Object.assign(visibility,next);
+   if(alpha)for(const [id,value] of Object.entries(alpha))if(Number.isFinite(value))opacity[id]=clamp(value,0,1);
+   invalidate()
+  },
   setSelection,
   setRoute(lines){route=lines||[];repaint()},
   setDrawing(on,callback){draw=on?callback:null;trail=[];cursor();repaint()},
@@ -734,7 +749,7 @@ function create(canvas,initialScene,options={}){
   destroy
  }
 }
-const api={create,drawLayers,defaults,casingStyle};
+const api={create,drawLayers,defaults,casingStyle,symbol};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.AtlasRenderer=api;
 })(globalThis);
