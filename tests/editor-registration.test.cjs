@@ -227,7 +227,15 @@ test('Glass Coast accepts a suggested pin on a narrow screen and preserves it th
  await click('closePanel');
  for(const width of [320,390]){
   await p.setViewportSize({width,height:820});
-  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  for(const face of ['','monospace']){
+   const [pageWidth,creditsFit]=await p.evaluate(family=>{
+    const credits=document.querySelector('#credits');
+    credits.parentElement.style.fontFamily=family;
+    return [document.documentElement.scrollWidth,credits.scrollWidth<=credits.clientWidth+1]
+   },face);
+   assert.equal(pageWidth,width);
+   assert(creditsFit,'The long placement message must leave room for the credits button')
+  }
   const marker=await p.locator('#map-1').boundingBox();
   assert(marker.height>115);
   const box=await p.locator('#usePin').boundingBox();
