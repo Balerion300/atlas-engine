@@ -13,6 +13,7 @@
     "test": "node --test",
     "build": "node examples/glass-coast/build.cjs",
     "demo": "node examples/glass-coast/build.cjs",
+    "editor": "node scripts/editor.cjs",
     "proof": "node scripts/proof.cjs"
   }
 }

@@ -2,3 +2,4 @@
 *.svg text
 *.zip binary
 *.webp binary
+editor/engine.js linguist-generated=true

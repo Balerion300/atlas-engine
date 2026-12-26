@@ -91,7 +91,7 @@ function prepare(root, readerOnly) {
     if (typeof spec === 'string') images.add(spec);
     else if (spec?.url) images.add(spec.url);
     else need((Array.isArray(spec) && spec.length && spec.every(d => typeof d === 'string' && d.trim())) ||
-      spec?.paths?.length || spec?.d, 'Expected paths or a local image for art.symbols.' + key);
+      spec?.paths?.length || spec?.d || spec?.drawing, 'Expected paths, a Symbol Editor drawing or a local image for art.symbols.' + key);
     // The alternate print drawing may live only on the editor's machine.
     // If a reader URL also names that file it remains in the image set.
     if (!readerOnly && typeof spec?.svg === 'string' && !spec.svg.trim().startsWith('<')) images.add(spec.svg);

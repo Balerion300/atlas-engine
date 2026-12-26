@@ -2,6 +2,8 @@
 
 Make an illustrated map that readers can explore in a browser and artists can edit in Inkscape. Keep places and routes in a **world pack** and supply the look of the map in an **art pack**. Change the illustrations without moving a single settlement.
 
+**Draw in your browser.** [Download the current source](https://github.com/Balerion300/atlas-engine/archive/refs/heads/main.zip), extract it and open [editor/index.html](editor/index.html). The [Map Editor](docs/editor.md) starts on the Glass Coast. Paint terrain, place castles and towns, trace waterways and build a journey network. Save an editable project or export a self-contained reader, layered SVG or PNG. The editor works offline and needs no installation. It first appears on the main branch after 0.1.0.
+
 **0.1.0** · [Download the offline demo](https://github.com/Balerion300/atlas-engine/releases/download/v0.1.0/glass-coast-0.1.0.zip) · [Download the engine](https://github.com/Balerion300/atlas-engine/releases/download/v0.1.0/atlas-engine-0.1.0.zip) · [Credits and licences](CREDITS.md) · [Release notes](CHANGELOG.md)
 
 [![The Glass Coast, with four settlements, a mountain road, Lantern Brook and a sea passage](docs/glass-coast.svg)](docs/glass-coast.svg)

@@ -21,7 +21,8 @@ function combinePacks(world,art){
  if(!Array.isArray(world.eras)||!world.eras.length||world.eras.some(e=>!key(e))||
     new Set(world.eras).size!==world.eras.length||!world.eras.includes(world.defaultEra))bad('Invalid eras');
  if(world.milesPerUnit!==null&&(!Number.isFinite(world.milesPerUnit)||world.milesPerUnit<=0))bad('Invalid scale');
- if(!Array.isArray(world.places)||!world.places.length)bad('Invalid places');
+ // A physical map may contain only terrain, without an invented settlement.
+ if(!Array.isArray(world.places))bad('Invalid places');
  const byId=new Map(),eras=new Set(world.eras);
  for(const p of world.places){
   if(!p||!key(p.id)||byId.has(p.id)||!Number.isFinite(p.x)||!Number.isFinite(p.y)||

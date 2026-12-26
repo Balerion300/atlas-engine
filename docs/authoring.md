@@ -1,5 +1,7 @@
 # Build your first illustrated map
 
+To work visually, start with the [Map Editor](editor.md). Its saved `map.json` works directly with the commands below. The editor keeps a separate block of drawing controls alongside the normal world and art. The reader compiler excludes that block.
+
 Start with two known places and one route between them. Once the positions, route length and printed labels agree, you have a useful baseline for adding more detail. You can change the drawings at any point without moving a single stop.
 
 ## Start with an existing image
@@ -7,7 +9,7 @@ Start with two known places and one route between them. Once the positions, rout
 Follow the [three commands in the README](../README.md#bring-your-own-map) to make a local project. Open the [starter JSON](../examples/bell-island/map.json) in a text editor. Your own copy lives in `../my-map/map.json`. All commands run from the engine directory.
 
 1. Put a reader-ready copy of the image in `../my-map/media/`. For a 2400 × 1600 scan, set `"sheet": "media/coast.png"` in `art` and `"bounds": [0, 0, 2400, 1600]` in `world`. The image fills those bounds. A mismatched aspect ratio stretches it. A sheet remains one linked image on a separate Inkscape layer. Use vector features for individually editable terrain.
-2. Replace the starter geography, names, dates, symbols and credits. Start with `world.layers: []` if the scan supplies all the terrain. Remove `roads` and `roadRules` until you trace a route. Use matching `world.id` and `art.world`. Keep at least one place. A point 300 pixels from the left and 550 from the top has `"x": 300, "y": 550`. Set `milesPerUnit` to `null` until you have a scale.
+2. Replace the starter geography, names, dates, symbols and credits. Start with `world.layers: []` if the scan supplies all the terrain. Remove `roads` and `roadRules` until you trace a route. Use matching `world.id` and `art.world`. A physical sheet may start with `places: []`. A point 300 pixels from the left and 550 from the top has `"x": 300, "y": 550`. Set `milesPerUnit` to `null` until you have a scale.
 3. Use a simple pin for now by clearing `art.defaults`, `art.byPlace` and `art.symbols` to `{}`. For a drawing, add `"beacon": {"url":"media/light.webp","width":160,"height":200}` to `art.symbols`. Add `"tower": "beacon"` to `art.defaults`. Check the image anchor at whole-map and street scales.
 4. Run check and build again. Keep the whole `dist/` folder together. Rebuilding checks `.atlas-output.json` beside your project and stops if a generated file has changed or a new file appears in `dist/`. Save hand edits elsewhere. Move an old reader aside to start with a clean output folder.
 
@@ -100,7 +102,11 @@ Run `node starter.cjs` from the repository root. Open `starter-reader/index.html
 
 **Trace each route once.** The example shares `ridge` between the drawn feature and the road network. A visible stroke alone supplies no routing data. Reference place IDs in `roadRules.sites`. When two roads meet at a single verified crossing, add their names as a pair in `roadRules.junctions`. Leave a bridge over a separate road disconnected. Review reported approach gaps before publishing a journey estimate.
 
-For sea and river travel, study the [Glass Coast pack](../examples/glass-coast/build.cjs) and its [journey checks](../tests/travel-example.test.cjs). Sea routes connect port IDs through ordered indices into `sea.nodes`. River reaches run downstream. A tributary's last point should coincide with the start of its downstream `parent` reach. Try the same trip in reverse to check upstream timing.
+For a selected junction among several crossings, or a straight continuation, use `roadRules.connections`. Each entry supplies the two road names in `roads` and a shared `point` in drawing units. The point must lie on both paths. For instance, a short road ending at Spire Hill can connect to the Ridge road with `{roads:['Ridge road','Beacon road'], point:[340,252]}`.
+
+For sea and river travel, study the [Glass Coast pack](../examples/glass-coast/build.cjs) and its [journey checks](../tests/travel-example.test.cjs). Sea routes connect port IDs through ordered indices into `sea.nodes`. River reaches run downstream. A tributary ends at the beginning of its downstream `parent` by default. To enter partway along it, set `joinAt` on the tributary to the exact meeting point. This must be the tributary’s last coordinate and lie on the parent. Try the same trip in reverse to check upstream timing.
+
+To use a Symbol Editor tree, give a symbol a `drawing` with `name`, `tree` and `anchor`. Specify the symbol’s `viewBox` relative to the anchor. The importer validates the tree and places its registration at the local origin. Adjacent features with the same `artGroup` string form one selectable group in the print SVG. Set `art.theme.clipSheet` to trim vector terrain to the page and `art.theme.fitMarks` to shrink icons and type on small sheets. Both options are off by default.
 
 ### Edit journey speeds
 

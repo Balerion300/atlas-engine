@@ -3,6 +3,7 @@
 // required to open a drawing made from vector world layers and inline symbols.
 const combinePacks=require('./packs.js');
 const {defaults,casingStyle}=require('./renderer.js');
+const {materialize}=require('./symbol-import.cjs');
 const esc=value=>String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const num=x=>Math.round(x*1e5)/1e5;
 const attrs=o=>Object.entries(o).filter(([,v])=>v!=null).map(([k,v])=>' '+k+'="'+esc(v)+'"').join('');
@@ -166,6 +167,7 @@ function marginKey(fields,era,bounds,scale,s,symbols,next){
 }
 
 function exportSVG(world,art={},options={}){
+ art=materialize(art);
  const scale=options.scale??1,era=options.era??world.defaultEra;
  const region=options.region&&world.views?.find(v=>v.id===options.region);
  if(options.region&&!region)throw Error('Unknown region '+options.region);
@@ -187,11 +189,13 @@ function exportSVG(world,art={},options={}){
  const alpha=f=>opacity[f.id]??f.opacity;
  const hidden=new Set([...groups,...fields].filter(f=>!shown(f)||alpha(f)===0).map(f=>f.id));
  const absent=new Set([...groups,...fields].filter(f=>!available(f)).map(f=>f.id));
- function layer(id,title,children,on=true,opacity){
+ const trim=s.clipSheet?next('trim-sheet'):null;
+ if(trim)symbols.defs.push('<clipPath id="'+trim+'"><rect'+attrs({x:bounds[0],y:bounds[1],width:bounds[2],height:bounds[3]})+'/></clipPath>');
+ function layer(id,title,children,on=true,opacity,clip=false){
   const body=Array.isArray(children)?children.join('\n'):children;
   if(!body)return;
   layers.push(group({id:next('layer-'+id),'inkscape:groupmode':'layer','inkscape:label':title,
-    style:on?null:'display:none',opacity},'\n'+body+'\n'))
+    style:on?null:'display:none',opacity,'clip-path':clip&&trim?'url(#'+trim+')':null},'\n'+body+'\n'))
  }
  function object(type,p,body){
   const caption=p.name||p.text||p.id||p.kind||type;
@@ -209,6 +213,13 @@ function exportSVG(world,art={},options={}){
   if(!available(field))continue;
   const nodes=[];
   const bands=(field.style?.casings||[]).map(band=>({band,uses:[]}));
+  // A paint stroke may contain many editable paths. Group only adjacent
+  // parts and retain their original order, object IDs and visibility.
+  let bundle,parts=[];
+  function flush(){
+   if(parts.length)nodes.push(group({id:next('art-'+bundle),'inkscape:label':bundle},parts.join('\n')));
+   parts=[]
+  }
   for(const f of field.features||[]){
    if(f.available&&!f.available.includes(era))continue;
    if(region){
@@ -228,10 +239,15 @@ function exportSVG(world,art={},options={}){
     }
     body='<g'+pathStyle(style,s,scale)+'>'+body+'</g>';
    }
-   if(body)nodes.push(object('feature',f,f.visible===false?group({style:'display:none'},body):body))
+   if(body){
+    const key=typeof f.artGroup==='string'?f.artGroup:null;
+    if(key!==bundle){flush();bundle=key}
+    (key?parts:nodes).push(object('feature',f,f.visible===false?group({style:'display:none'},body):body))
+   }
   }
+  flush();
   const edges=bands.map(({uses},i)=>group({'inkscape:label':'Casing '+(i+1)},uses.join('')));
-  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),shown(field),alpha(field));
+  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),shown(field),alpha(field),true);
  }
  const jobs=[];
  for(const raw of world.places||[]){

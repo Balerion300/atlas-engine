@@ -15,6 +15,7 @@ The contributors offer the following original content under [Creative Commons At
 | The Glass Coast | Fictional world, names, descriptions, map geometry, routes, palettes, drawings and symbols in `examples/glass-coast/` and the editable map in `docs/glass-coast.svg` |
 | Terrain in ink | The specimen sheet in `examples/ink-terrain/terrain.svg` and the supplied terrain designs reproduced by the generator |
 | Bell Island | Fictional geography, descriptions, routes and drawings in the [starter project](examples/bell-island/map.json), copies made by `init` and the [authoring tutorial](docs/authoring.md) |
+| Map Editor | The [editable Glass Coast study](docs/editor.md), terrain motifs, map ornaments and place drawings. [Place designs](editor/stamps.js) adapt and extend the [Symbol Editor originals](https://github.com/Balerion300/atlas-symbol-editor/blob/8a78985e4b5d5f24da621321bffb25f4011ac29d/glass.js) by Atlas Engine contributors, CC BY 4.0. Changes include new buildings, combinations, drawing frames and map anchors. |
 
 In a mixed file, the example map data and artwork have the Creative Commons licence and the executable logic has the MIT licence. The engine can also display entirely independent work. You choose the terms for your own original material. Check the rights and credit instructions for anything you import.
 

@@ -1,8 +1,8 @@
 'use strict';
 // Static catalog compiler. Input adapters own their relative media paths and
 // their delivery policies. Never copy a source directory into a release.
-const fs=require('node:fs'),path=require('node:path');
 const combine=require('./packs.js');
+const {materialize}=require('./symbol-import.cjs');
 const {validatePlacement}=require('./placement.cjs');
 const files=['packs.js','roads.js','renderer.js','travel.js','travel.css','reader.js','reader.css'];
 const text=value=>typeof value==='string'&&value.trim().length>0;
@@ -61,15 +61,17 @@ function readerArt(art){
  }
  return {...art,symbols}
 }
-function compile({title='Atlas',maps,welcome}){
+// The desktop builder and the offline editor share validation and redaction.
+function compileData({title='Atlas',maps,welcome}){
  const used=new Set();
  if(!Array.isArray(maps)||!maps.length)throw Error('Supply a map');
  const data=new Map();
  function script(filename,name,object){
-  data.set(filename,'window.'+name+'='+JSON.stringify(object)+';\n');
+  data.set(filename,{name,object});
   return filename
  }
  const catalog={title,maps:maps.map(({world,art})=>{
+  art=materialize(art);
   const volume=combine(world,art);
   const {id,name,bounds}=world;
   if(!name||used.has(id.toLowerCase()))throw Error('Unnamed or duplicate volume '+id);
@@ -134,6 +136,12 @@ function compile({title='Atlas',maps,welcome}){
   catalog.welcome=welcome
  }
  script('catalog.js','atlasCatalog',catalog);
+ return {catalog,data}
+}
+function compile(options){
+ const fs=require('node:fs'),path=require('node:path');
+ const {catalog,data}=compileData(options),{title}=catalog;
+ for(const [name,item] of data)data.set(name,'window.'+item.name+'='+JSON.stringify(item.object)+';\n');
  for(const f of files)data.set('engine/'+f,fs.readFileSync(path.join(__dirname,f)));
  data.set('engine/LICENSE',fs.readFileSync(path.join(__dirname,'../LICENSE')));
  const titleText=String(title).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -141,6 +149,7 @@ function compile({title='Atlas',maps,welcome}){
  return {catalog,data}
 }
 function build({outDir,...options}){
+ const fs=require('node:fs'),path=require('node:path');
  const {catalog,data}=compile(options);
  for(const [name,bytes] of data){
   const dest=path.resolve(outDir,name);
@@ -152,3 +161,4 @@ function build({outDir,...options}){
 }
 module.exports=build;
 module.exports.compile=compile;
+module.exports.compileData=compileData;

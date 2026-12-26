@@ -238,7 +238,8 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
  const [L,T,W,H]=scene.bounds,tl=screen(L,T),br=screen(L+W,T+H);
  const visibleRank=p=>p.id!=null&&selection===p.id;
  const dense=palette.autoDensity&&places.length>45;
- const overview=dense&&Math.min(w,h)<600?clamp(.53+(zoom-1)*.17,.54,1):1;
+ const overview=dense&&Math.min(w,h)<600?clamp(.53+(zoom-1)*.17,.54,1):
+  palette.fitMarks?clamp(Math.min((br.x-tl.x)/655,(br.y-tl.y)/475),.65,1):1;
  const sort=(a,b)=>Number(visibleRank(b))-Number(visibleRank(a))||rank(a)-rank(b);
  const tasks=[];
  for(const p of places){
@@ -584,7 +585,11 @@ function create(canvas,initialScene,options={}){
   ctx.fillRect(p.x*dpr,p.y*dpr,bounds[2]*unit*dpr,bounds[3]*unit*dpr);
   const t=scene.tiles&&hasLayer(scene.tiles)&&visible(scene.tiles,zoom)?scene.tiles:null;
   if(t)terrain(t,area);
+  if(style.clipSheet){
+   ctx.save();ctx.beginPath();ctx.rect(p.x*dpr,p.y*dpr,bounds[2]*unit*dpr,bounds[3]*unit*dpr);ctx.clip()
+  }
   vectors(area);
+  if(style.clipSheet)ctx.restore();
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const line of route)paintRoute(line);
   paintMarks();
@@ -749,7 +754,7 @@ function create(canvas,initialScene,options={}){
   destroy
  }
 }
-const api={create,drawLayers,defaults,casingStyle,symbol};
+const api={create,drawLayers,defaults,casingStyle,symbol,layout,symbolBox,geometry};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.AtlasRenderer=api;
 })(globalThis);

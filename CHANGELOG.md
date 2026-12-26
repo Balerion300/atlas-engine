@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Draw an illustrated atlas offline in the [Map Editor](editor/index.html). Paint and erase relief, trace a reference, import Symbol Editor drawings, edit layers and routes, and check journeys in the real reader. Download a project, standalone HTML, layered SVG or PNG. See [the walkthrough](docs/editor.md).
+- Support physical maps with an empty places array, explicit points for road transfers and confluences partway along a river. Existing road and river rules retain their meanings.
+- Carry validated drawing trees in portable projects, group brushwork on the SVG sheet and opt into clipping terrain at the map edge and fitting illustrations to a small viewport.
+
 - Group optional thematic layers by subject. Show dated boundaries, legend entries and presets, give readers opacity controls, and save or share layer combinations. Print the current key or export it as a separate editable SVG layer.
 - Import geometry from a local GeoJSON file, including multipart features and holes. Export a layer in map units or geographic coordinates using an explicit extent. Glass Coast includes an illustrated pilot’s survey and a separate cultural and historical example.
 

@@ -26,7 +26,8 @@ const AtlasTravel=(()=>{
  const copy=o=>JSON.parse(JSON.stringify(o));
  function rate(n){check(Number.isFinite(n)&&n>0,'Enter a positive daily distance.');return n}
 
- // Reaches follow the current. A parent begins at a reviewed confluence.
+ // Reaches follow the current. A parent begins at a reviewed confluence
+ // unless joinAt gives the meeting point along the parent.
  // Projection onto a line never creates a new connection between rivers.
  function waterways({reaches={},stops=[]}={}){
   const paths=new Map(),index=byId(stops);
@@ -37,7 +38,12 @@ const AtlasTravel=(()=>{
    check(s.at(-1)>0,'Empty river reach.');
    paths.set(key,{...r,s})
   }
-  for(const key of paths.keys()){
+  for(const [key,r] of paths){
+   if(r.joinAt!=null){
+    check(valid(r.joinAt)&&r.parent&&gap(r.points.at(-1),r.joinAt)<1e-6,'Detached river mouth.');
+    r.confluence=project(r.parent,r.joinAt);
+    check(r.confluence?.offset<1e-6,'Detached river confluence.')
+   }
    const seen=new Set();
    for(let k=key;k;k=paths.get(k).parent){
     check(paths.has(k)&&!seen.has(k),'Invalid river confluence.');seen.add(k)
@@ -73,7 +79,10 @@ const AtlasTravel=(()=>{
   function trail(start){
    if(!start)return [];
    const chain=[start];let key=start.key;
-   while((key=paths.get(key).parent))chain.push({key,s:0,point:paths.get(key).points[0]});
+   while(paths.get(key).parent){
+    const r=paths.get(key);key=r.parent;
+    chain.push(r.confluence||{key,s:0,point:paths.get(key).points[0]})
+   }
    return chain
   }
   function route(a,b,era){
@@ -113,6 +122,7 @@ const AtlasTravel=(()=>{
    const active=r=>!Object.hasOwn(rules.available||{},r)||rules.available[r].includes(date);
    const subset=o=>Object.fromEntries(Object.entries(o||{}).filter(([r])=>active(r)));
    const graph=makeNetwork(subset(world.roads),{...rules,sites:subset(rules.sites),
+    connections:(rules.connections||[]).filter(j=>j.roads.every(active)),
     sharedEnds:(rules.sharedEnds||[]).filter(j=>j.roads.every(active)),
     junctions:(rules.junctions||[]).filter(pair=>pair.every(active)),
     namesBeforeJunction:(rules.namesBeforeJunction||[]).filter(j=>active(j.road)&&active(j.crossing)),

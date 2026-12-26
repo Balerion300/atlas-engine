@@ -16,6 +16,8 @@ Offer [optional thematic views](docs/thematic.md) when they answer a reader ques
 
 ## Make a small working map
 
+For visual authoring, open [editor/index.html](editor/index.html) from a local checkout. Follow [the Map Editor walkthrough](docs/editor.md). Try one coast, two places and a road, then check the trip in Preview. Save the editable project separately from any exported reader. Preserve the top-level `editor` block and its links to generated artwork. Use the existing source adapter for custom or multi-volume deployments. Keep reference sheets and unapproved drawings out of every distribution.
+
 Use Node.js 20+ from the engine root. Substitute a new project path for `../my-map`. For an existing project, skip initialization.
 
 ```sh

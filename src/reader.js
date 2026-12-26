@@ -838,7 +838,9 @@ function open(world,art){
  window.atlas={world,art,renderer,planner,inspect,display,changeEra,url,fit,layerState:()=>({era,...snapshot()}),get era(){return era},get active(){return active},get selected(){return selected}};
 }
 maps();
-Promise.all([load(current.world),load(current.art)]).then(()=>open(window.atlasWorld,window.atlasArt)).catch(e=>{
+// A one-file reader has the same two payloads embedded ahead of this script.
+const ready=catalog.embedded?Promise.resolve():Promise.all([load(current.world),load(current.art)]);
+ready.then(()=>open(window.atlasWorld,window.atlasArt)).catch(e=>{
  $('heading').textContent='Map unavailable';flash(e.message,true);console.error(e)
 })
 })();

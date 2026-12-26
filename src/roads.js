@@ -55,6 +55,16 @@ function makeRoadNetwork(roads,config,places){
   if(hits.length!==1)throw new Error('Review crossing '+first+' / '+second);
   joins.push({pair:hits[0]});
  }
+ // An explicitly inked node selects one crossing even when two roads
+ // meet repeatedly or form a straight continuation at a shared endpoint.
+ for(const {roads:pair,point} of config.connections||[]){
+  if(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||!pair.every(k=>lines.has(k))||
+     !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))
+   throw Error('Invalid road connection');
+  const projections=pair.map(k=>project({x:point[0],y:point[1]},k));
+  if(projections.some(p=>p.offset>1e-6))throw Error('Detached road connection '+pair.join(' / '));
+  joins.push({pair:projections})
+ }
  for(const rule of config.namesBeforeJunction){
   const pair=joins.find(j=>j.pair.some(p=>p.road===rule.road)&&j.pair.some(p=>p.road===rule.crossing)).pair;
   renames.push({...rule,s:pair.find(p=>p.road===rule.road).s})

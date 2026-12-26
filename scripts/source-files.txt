@@ -11,6 +11,7 @@ README.md
 SECURITY.md
 docs/authoring.md
 docs/creator-brief.md
+docs/editor.md
 docs/geojson.md
 docs/glass-coast.svg
 docs/placement.md
@@ -19,6 +20,18 @@ docs/redirects.md
 docs/releasing.md
 docs/rivers.md
 docs/thematic.md
+editor/app.js
+editor/board.js
+editor/controls.js
+editor/engine.js
+editor/export.js
+editor/icons.js
+editor/index.html
+editor/ink.js
+editor/input.js
+editor/model.js
+editor/stamps.js
+editor/style.css
 examples/bell-island/map.json
 examples/glass-coast/.gitignore
 examples/glass-coast/build.cjs
@@ -36,6 +49,7 @@ examples/ink-terrain/terrain.py
 examples/ink-terrain/terrain.svg
 package.json
 scripts/atlas.cjs
+scripts/editor.cjs
 scripts/package.py
 scripts/proof.cjs
 scripts/source-files.txt
@@ -61,6 +75,8 @@ tests/catalog.test.cjs
 tests/cli-browser.test.cjs
 tests/cli.test.cjs
 tests/distribution.test.cjs
+tests/editor-browser.test.cjs
+tests/editor.test.cjs
 tests/engine.test.cjs
 tests/era-display.test.cjs
 tests/geojson.test.cjs
