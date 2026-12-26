@@ -4,6 +4,7 @@ function makeRoadNetwork(roads,config,places){
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const cross=(a,b)=>a.x*b.y-a.y*b.x;
  const vector=(a,b)=>({x:b.x-a.x,y:b.y-a.y});
+ const same=(a,b)=>a.x===b.x&&a.y===b.y;
  const lines=new Map(),sites=new Map(),joins=[],renames=[];
  for(const [road,coords] of Object.entries(roads)){
   const line=[];
@@ -47,7 +48,10 @@ function makeRoadNetwork(roads,config,places){
    const a=l[i-1],b=l[i],c=r[j-1],d=r[j];
    const u=vector(a,b),v=vector(c,d),w=vector(a,c),den=cross(u,v);
    if(Math.abs(den)<1e-10)continue;
-   const t=cross(w,v)/den,f=cross(w,u)/den;
+   // Cross products can round a real shared endpoint beyond 1. Use the
+   // surveyed ends when identical, without accepting a nearby gap.
+   const t=same(a,c)||same(a,d)?0:same(b,c)||same(b,d)?1:cross(w,v)/den;
+   const f=same(c,a)||same(c,b)?0:same(d,a)||same(d,b)?1:cross(w,u)/den;
    if(t<0||t>1||f<0||f>1)continue;
    const left=along(a,b,t),right=along(c,d,f);
    if(!hits.some(pair=>distance(pair[0],left)<1e-7))hits.push([left,right])

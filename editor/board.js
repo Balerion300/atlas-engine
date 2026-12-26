@@ -17,26 +17,32 @@ const AtlasBoard=(()=>{
   ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
   if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()}
  }
- const pictureCache=new WeakMap();
+ const pictureCache=new WeakMap(),previews=new WeakMap();
  function picture(spec){
   if(!spec?.drawing)return spec;
   if(!pictureCache.has(spec))pictureCache.set(spec,AtlasKit.symbols.materialize({symbols:{x:spec}}).symbols.x);
   return pictureCache.get(spec)
  }
  function preview(canvas,tool,stamp){
+  const previous=previews.get(canvas);
+  if(previous){previous.onload=null;previews.delete(canvas)}
   const c=canvas.getContext('2d'),w=canvas.width=214,h=canvas.height=112;
   c.scale(2,2);
   if(stamp){
    const item=picture(stamp);
    if(item.url){
-    const im=new Image();
+    const im=new Image();previews.set(canvas,im);
     im.onload=()=>{
+     previews.delete(canvas);
+     if(!im.naturalWidth||!im.naturalHeight||!im.complete)return;
      const s=Math.min((w-10)/im.naturalWidth,(h-7)/im.naturalHeight)/2;
      c.drawImage(im,(w/2-im.naturalWidth*s)/2,(h/2-im.naturalHeight*s)/2,im.naturalWidth*s,im.naturalHeight*s)
     };
     im.src=item.url
    }else if(item.paths||item.d){
-    drawPaths(c,item,[5,1,96,53],ink.theme)
+    const width=item.viewBox?.[2]||item.width||1,height=item.viewBox?.[3]||item.height||1;
+    const s=Math.min(96/width,53/height);
+    drawPaths(c,item,[(w/2-width*s)/2,(h/2-height*s)/2,width*s,height*s],ink.theme)
    }
    return
   }
@@ -67,23 +73,52 @@ const AtlasBoard=(()=>{
  }
  class Board{
   constructor(sheet,overlay,state){
-   this.sheet=sheet;this.overlay=overlay;this.ui=state;this.images=new Map();this.zoom=1;
-   this.hitCtx=document.createElement('canvas').getContext('2d');
-   this.reset();
-   new ResizeObserver(()=>this.resize()).observe(sheet.parentElement);
-   this.resize()
+   this.sheet=sheet;this.overlay=overlay;this.ui=state;
+   this.win=sheet.ownerDocument.defaultView;
+   this.w=this.h=this.fit=this.dpr=1;
+   this.images=R.createMedia(this.win,{cacheMB:state.cacheMB,onError:e=>this.onError?.(e)},()=>this.draw());
+   this.hitCtx=sheet.ownerDocument.createElement('canvas').getContext('2d');
+   this.observer=new this.win.ResizeObserver(()=>this.resize());
+   this.observer.observe(sheet.parentElement);
+   this.reset()
   }
   get map(){return this.ui.map}
   get scale(){return this.fit*this.zoom}
+  get ready(){return !!this.layout&&!this.hidden&&!this.destroyed&&!this.dirty&&this.images.ready}
+  stats(){
+   return {...this.images.stats(),marks:this.layout?.marks.length||0,labels:this.layout?.texts.length||0}
+  }
+  destroy(){
+   this.destroyed=true;this.observer.disconnect();
+   this.win.cancelAnimationFrame(this.frame);this.images.dispose();
+   this.layout=null;this.places=[]
+  }
+  getView(){
+   const [x,y]=this.center;
+   return {x,y,zoom:this.zoom,width:this.w,height:this.h,pixelsPerUnit:this.scale}
+  }
+  limitZoom(value){
+   const {tiles,sheet,theme}=this.map.art;
+   const max=tiles||sheet?theme?.maxZoom??R.defaults.maxZoom:80;
+   return clamp(value,this.ui.minZoom??.45,this.ui.maxZoom??max)
+  }
+  setView({x,y,zoom}){
+   if(Number.isFinite(x))this.center[0]=x;
+   if(Number.isFinite(y))this.center[1]=y;
+   if(Number.isFinite(zoom))this.zoom=this.limitZoom(zoom);
+   this.adjust()
+  }
   reset(){
    const [x,y,w,h]=this.map.world.bounds;
-   this.center=[x+w/2,y+h/2];this.zoom=1;this.resize()
+   this.layout=null;this.center=[x+w/2,y+h/2];this.zoom=this.limitZoom(1);this.resize()
   }
   resize(){
+   if(this.destroyed)return;
    const {clientWidth:w,clientHeight:h}=this.sheet.parentElement;
-   if(!w||!h)return;
-   const pad=w<600?12:24;
-   this.w=w;this.h=h;this.dpr=Math.min(2,devicePixelRatio||1,Math.sqrt(10000000/(w*h)));
+   this.hidden=!w||!h;
+   if(this.hidden){this.images.begin();return}
+   const pad=Math.min(w<600?12:24,w*.2,h*.2);
+   this.w=w;this.h=h;this.dpr=Math.min(2,this.win.devicePixelRatio||1,Math.sqrt(10000000/(w*h)));
    const [,,W,H]=this.map.world.bounds;
    this.fit=Math.max(.0001,Math.min((w-pad*2)/W,(h-pad*2)/H));
    for(const c of [this.sheet,this.overlay]){
@@ -104,16 +139,21 @@ const AtlasBoard=(()=>{
    this.center=[clamp(this.center[0],x,x+w),clamp(this.center[1],y,y+h)];this.draw()
   }
   zoomAt(factor,at=[this.w/2,this.h/2],focus=this.world(at)){
-   this.zoom=clamp(this.zoom*factor,.45,80);
+   if(this.hidden||!Number.isFinite(factor)||factor<=0)return;
+   this.zoom=this.limitZoom(this.zoom*factor);
    this.center=[focus[0]-(at[0]-this.w/2)/this.scale,focus[1]-(at[1]-this.h/2)/this.scale];
    this.adjust()
   }
   draw(overlayOnly=false){
+   if(this.destroyed||this.hidden)return;
    if(!overlayOnly)this.dirty=true;
-   if(!this.frame)this.frame=requestAnimationFrame(()=>{
-    this.frame=0;
-    if(this.dirty){this.dirty=false;this.paint()}
-    this.handles()
+   if(!this.frame)this.frame=this.win.requestAnimationFrame(()=>{
+    this.frame=0;if(this.destroyed||this.hidden)return;
+    const full=this.dirty;
+    if(full){this.dirty=false;this.images.begin();this.paint()}
+    this.handles();
+    this.images.end(full);
+    if(full)this.onPaint?.()
    })
   }
   clear(canvas){
@@ -127,14 +167,20 @@ const AtlasBoard=(()=>{
   transform(c){c.translate(...this.screen([0,0]));c.scale(this.scale,this.scale)}
   paint(){
    const c=this.clear(this.sheet),m=this.map,ui=this.ui,{world,art}=m;
-   const theme={...ink.theme,...R.defaults,fitMarks:false,...art.theme},era=ui.era;
+   const theme={...ink.theme,...R.defaults,fitMarks:false,...art.theme},era=ui.era??m.era;
    const joined=AtlasKit.combinePacks(world,art),layers=joined.layers;
    const {visibility,opacity}=joined.layerState({era});
+   const inactive=new Set([...layers,...(world.groups||[])].filter(l=>!m.visible(l,era)||l.opacity===0).map(l=>l.id));
+   const show=p=>m.visible(p,era)&&!inactive.has(p.layer);
    const [X,Y,W,H]=world.bounds,[x,y]=this.screen([X,Y]);
    this.theme=theme;
    c.save();c.fillStyle=theme.ocean;c.shadowColor='rgba(28,37,35,.29)';c.shadowBlur=15*this.dpr;c.shadowOffsetY=3*this.dpr;
    c.fillRect(x,y,W*this.scale,H*this.scale);c.restore();
    c.save();this.paper(c);
+   const tiles=art.sheet?{url:art.sheet,maxLevel:0}:art.tiles;
+   if(tiles&&ui.showTerrain!==false&&show(tiles)&&this.zoom>=(tiles.minZoom??0)&&this.zoom<=(tiles.maxZoom??Infinity)){
+    this.images.terrain(c,tiles,world.bounds,this.getView(),this.dpr)
+   }
    c.save();this.transform(c);
    const area=[...this.world([0,0]),this.w/this.scale,this.h/this.scale];
    R.drawLayers(c,layers,{style:theme,bounds:area,visibility,opacity,era,zoom:this.zoom,pixelsPerUnit:this.scale});
@@ -153,8 +199,6 @@ const AtlasBoard=(()=>{
     c.stroke();c.restore()
    }
    c.restore();
-   const active=new Set([...layers,...(world.groups||[])].filter(l=>!m.visible(l,era)||l.opacity===0).map(l=>l.id));
-   const show=p=>m.visible(p,era)&&!active.has(p.layer);
    const places=[];
    for(const id of joined.ids){
     const base=joined.resolve(id,era);if(!base)continue;
@@ -163,6 +207,7 @@ const AtlasBoard=(()=>{
     const size=art.sizes?.[id]??art.sizes?.[p.icon??p.symbol];if(size!=null)p.iconSize=size;
     places.push(p)
    }
+   R.orderPlaces(places,ui.selected);
    const labels=world.labels.filter(show);
    const symbols=Object.fromEntries(Object.entries(art.symbols).map(([k,s])=>[k,picture(s)]));
    const camera={width:this.w,height:this.h,zoom:this.zoom};
@@ -176,7 +221,9 @@ const AtlasBoard=(()=>{
    }
    for(const pin of layout.pins){fade(pin.p);dot(c,point(pin),pin.radius,theme.ink,theme.paper)}
    for(const {p,x,y,icon,main,shield,seal} of [...layout.marks].reverse()){
-    fade(p);if(main)this.picture(c,icon,main);if(seal)this.picture(c,shield,seal);
+    fade(p);
+    const a=main&&this.picture(c,icon,main),b=seal&&this.picture(c,shield,seal);
+    if(!a&&!b&&(main||seal)&&theme.showPins)dot(c,[x,y],3.3,theme.ink,theme.paper);
     if(isLine(ui.tool)||ui.tool==='select'&&p.id===ui.selected)dot(c,this.screen(point(p)),3.3,theme.ink,theme.paper)
    }
    c.textAlign='center';c.textBaseline='middle';
@@ -189,21 +236,16 @@ const AtlasBoard=(()=>{
     c.fillText(words,0,0);c.restore()
    }
    c.restore();
-   this.onPaint?.()
   }
   gridSpacing(){
    const v=60/this.scale,base=10**Math.floor(Math.log10(v));
    return (v/base>5?5:v/base>2?2:1)*base
   }
   picture(c,s,b){
-   if(!s.url)return drawPaths(c,s,b,this.theme);
-   if(!this.images.has(s.url)){
-    if(this.images.size>250)this.images.delete(this.images.keys().next().value);
-    const image=new Image();this.images.set(s.url,image);
-    image.onload=()=>this.draw();image.src=s.url
-   }
+   if(!s.url){drawPaths(c,s,b,this.theme);return true}
    const img=this.images.get(s.url);
-   if(img.complete&&img.naturalWidth)c.drawImage(img,...b)
+   if(img&&img.complete&&img.naturalWidth&&img.naturalHeight)c.drawImage(img,...b);
+   return !!img
   }
   handle(p){
    const s=this.map.shapes[this.ui.selected];
@@ -221,6 +263,8 @@ const AtlasBoard=(()=>{
    const era=this.ui.era;let fill,brush;
    for(const l of m.layers.slice().reverse()){
     if(!m.visible(l,era)||l.opacity===0||m.editor.locked.includes(l.id))continue;
+    const clip=R.layerClip(l);
+    if(clip&&!this.hitCtx.isPointInPath(clip.path,...q,clip.rule))continue;
     for(let j=l.features.length-1;j>=0;j--){
      const f=l.features[j],s=m.shapes[f.id];if(!s||!m.visible(f,era))continue;
      if(ink.brushes.includes(s.tool)){
@@ -250,7 +294,7 @@ const AtlasBoard=(()=>{
      dot(c,this.screen(n),focused?5.8:linked?5:4.15,focused?red:linked?'#ffd27d':cream,dark,1.55)
     }
    };
-   if(sel&&ui.tool==='select'){
+   if(sel&&ui.tool==='select'&&m.visible(sel.value,ui.era)&&(!sel.layer||m.visible(sel.layer,ui.era))){
     if(shape){
      if(ink.brushes.includes(shape.tool)){
       outline(shape.nodes);
@@ -260,13 +304,16 @@ const AtlasBoard=(()=>{
      }else outline(sel.value.points,sel.value.closed);
      handles(shape.nodes,ui.handle)
     }else{
-     const box=this.layout.marks.find(t=>t.p.id===ui.selected)?.box||this.layout.texts.find(t=>t.p.id===ui.selected)?.bounds;
+     const mark=this.layout.marks.find(t=>t.p.id===ui.selected);
+     const label=this.layout.texts.find(t=>t.p.id===ui.selected);
+     const box=mark?.box||label?.bounds;
      if(box){
       const [x,y,w,h]=box;
       c.beginPath();c.roundRect(x-5,y-5,w+10,h+10,5);c.strokeStyle=cream;c.lineWidth=3.5;c.stroke();
       c.strokeStyle=dark;c.setLineDash([6,3]);c.lineWidth=1.6;c.stroke();c.setLineDash([])
      }
-     dot(c,this.screen(point(sel.value)),4.6,red,cream,1.8)
+     const location=mark?.p||label?.p;
+     if(location&&Number.isFinite(location.x)&&Number.isFinite(location.y))dot(c,this.screen(point(location)),4.6,red,cream,1.8)
     }
    }
    const tool=ui.tool==='terrain'?ui.terrain:ui.tool;
@@ -279,6 +326,7 @@ const AtlasBoard=(()=>{
      dot(c,pos,r,'#fff5df7a',red,1.4)
     }else if(ink.brushes.includes(tool)){
      c.save();this.transform(c);c.globalAlpha=.78;
+     if(ui.paintClip)c.clip(ui.paintClip,'nonzero');
      const nodes=ui.trail?.length?ui.trail:[p],opt=ui.brush;
      R.drawLayers(c,[{id:'paint',features:ink.paint(tool,nodes,{...opt,seed:m.editor.next})}],{style:this.theme});
      c.restore();
@@ -297,15 +345,16 @@ const AtlasBoard=(()=>{
     }
     c.restore()
    }
-   if(ui.path.length||ui.trail&&tool!=='erase'&&!ink.brushes.includes(tool)){
-    const points=ui.path.map(q=>q.point);
+   const path=ui.path||[];
+   if(path.length||ui.trail&&tool!=='erase'&&!ink.brushes.includes(tool)){
+    const points=path.map(q=>q.point);
     if(ui.trail)points.push(...ui.trail);else if(p&&(!ui.finished||tool!=='measure'))points.push(p);
     if(points.length){
      const close=ink.surfaces.includes(tool)&&points.length>=3;
      const line=ink.curve(points,ui.smooth[tool]||0,close);
      c.save();this.paper(c);this.transform(c);c.globalAlpha=.68;
      R.drawLayers(c,[{id:'draft',features:[{points:line,closed:close,style:ui.lineStyle(tool)}]}],{style:this.theme});
-     c.restore();outline(line,close);handles(ui.path.map(q=>q.point))
+     c.restore();outline(line,close);handles(path.map(q=>q.point))
     }
    }
    if(p&&ui.hover.snap){
@@ -317,6 +366,7 @@ const AtlasBoard=(()=>{
     c.fillStyle=dark;c.beginPath();c.roundRect(u,v,width,25,5);c.fill();
     c.textAlign='left';c.textBaseline='middle';c.fillStyle=cream;c.fillText(label,u+9,v+12.5,width-12)
    }
+   if(this.onOverlay){c.save();this.onOverlay(c);c.restore()}
   }
  }
  Object.assign(Board,{preview,inside,picture});

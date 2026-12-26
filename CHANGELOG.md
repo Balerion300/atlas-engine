@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Edit two charts side by side](docs/editor-linked.md) with the Glass Coast and the Pilot’s Chart. Link confirmed pins, adjust drawings independently, check dated details and shields, and compare journeys in both surveys. Review, approve, restore and rebase local proposals with the paired project builder.
+- Share the reader’s [tile cache](docs/editor-tiles.md) with the editor, replace individual cells, clip painted relief to land, and preserve the route through a clipped tunnel. Edit [roads and navigable reaches](docs/editor-network.md) or [ordinary channels](docs/editor-channels.md) with connected control points.
+
 - Draw an illustrated atlas offline in the [Map Editor](editor/index.html). Paint and erase relief, trace a reference, import Symbol Editor drawings, edit layers and routes, and check journeys in the real reader. Download a project, standalone HTML, layered SVG or PNG. See [the walkthrough](docs/editor.md).
 - Support physical maps with an empty places array, explicit points for road transfers and confluences partway along a river. Existing road and river rules retain their meanings.
 - Carry validated drawing trees in portable projects, group brushwork on the SVG sheet and opt into clipping terrain at the map edge and fitting illustrations to a small viewport.

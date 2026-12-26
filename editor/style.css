@@ -33,6 +33,9 @@ em{color:var(--gold);font-weight:500}
 .files{margin-left:auto;gap:9px}
 .files button,.proofBar button{min-height:36px;border-color:#789292}
 .files .icon{width:17px;height:17px}
+.files #linked{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 8px;color:inherit;font-size:13px;font-weight:600;text-decoration:none;border-radius:6px;white-space:nowrap}
+.files #linked:hover{background:#ffffff1a}
+@media(max-width:1050px){.files #linked span{display:none}}
 .files button:hover:not(:disabled),.proofBar button:hover{background:#386262}
 button#export{background:var(--gold);border-color:var(--gold);color:#153b39}
 button#export:hover{background:#ffde9e}

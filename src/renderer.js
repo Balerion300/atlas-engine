@@ -77,6 +77,17 @@ function casingStyle(style,band){
  if(width<=0||style.stroke==='none'||style.stroke==='transparent'||(!style.stroke&&has(style.fill)))return null;
  return {...style,stroke:band.stroke,width:width+2*band.padding,fill:'none'}
 }
+// A layer can pass under an obstacle without splitting its paths or
+// breaking a route. Painting and picking share the same world-space clip.
+const clips=new WeakMap();
+function layerClip(layer){
+ const d=layer.clipPath,rule=layer.clipRule||'nonzero';
+ if(!d)return null;
+ const cached=clips.get(layer);
+ if(cached?.d===d&&cached.rule===rule)return cached;
+ const clip={d,rule,path:new Path2D(d)};
+ clips.set(layer,clip);return clip
+}
 // Standalone layer painting for previews and raster tile baking. Set the
 // context transform to the world-to-output transform before calling.
 function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibility={},opacity={},era,selected=null,hits}={}){
@@ -87,6 +98,8 @@ function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibilit
   if(!alpha||era&&layer.available&&!layer.available.includes(era))continue;
   if(bounds&&layer.bounds&&!near(bounds,layer.bounds))continue;
   ctx.save();ctx.globalAlpha*=alpha;
+  const clip=layerClip(layer);
+  if(clip)ctx.clip(clip.path,clip.rule);
   const bands=layer.style?.casings;
   const lines=bands?.length?[]:null;
   for(const f of layer.features||[]){
@@ -102,7 +115,7 @@ function drawLayers(ctx,layers,{style={},zoom=1,pixelsPerUnit=1,bounds,visibilit
    if(lines)lines.push([obj.path,s]);
    else strokePath(ctx,obj.path,s,palette,pixelsPerUnit);
    if(hits&&f.id!=null&&(f.selectable??layer.selectable??true)){
-    hits.push({id:f.id,path:obj.path,box,fill:has(paint(s.fill,palette)),rule:s.fillRule||'nonzero',
+    hits.push({id:f.id,path:obj.path,box,clip,fill:has(paint(s.fill,palette)),rule:s.fillRule||'nonzero',
      stroke:s.stroke!=='none'&&(s.stroke||!has(s.fill)),width:(s.width??1)*(s.screen?1/pixelsPerUnit:1)})
    }
   }
@@ -135,9 +148,12 @@ function tileRange(t,bounds,area,level,fn){
  const columns=(t.baseCols||1)*step,rows=(t.baseRows||1)*step,W=w/columns,H=h/rows;
  const minX=Math.max(0,Math.floor((area[0]-x)/W)),maxX=Math.min(columns,Math.ceil((area[0]+area[2]-x)/W));
  const minY=Math.max(0,Math.floor((area[1]-y)/H)),maxY=Math.min(rows,Math.ceil((area[1]+area[3]-y)/H));
+ if(!fn)return Math.max(0,maxX-minX)*Math.max(0,maxY-minY);
  for(let j=minY;j<maxY;j++)for(let i=minX;i<maxX;i++){
-  const src=t.url.replaceAll('{z}',level).replaceAll('{x}',i).replaceAll('{y}',j);
-  fn(src,[x+i*W,y+j*H,W,H])
+  // Resolving a relative template against a file URL escapes its braces.
+  const src=t.url.replace(/(?:\{|%7[bB])([xyz])(?:\}|%7[dD])/g,(_,key)=>key==='z'?level:key==='x'?i:j);
+  const override=t.overrides?.[level+'/'+i+'-'+j];
+  fn(override||src,[x+i*W,y+j*H,W,H],override&&src)
  }
 }
 function tileScale(t,bounds,level){
@@ -150,20 +166,21 @@ function tileLevel(t,bounds,area,scale,budget){
  // Mobile devices should never decode a viewport of ultra-large tiles
  // exceeding the cache budget. Use one coarser level in that case.
  while(level>(t.minLevel||0)){
-  let count=0;tileRange(t,bounds,area,level,()=>count++);
+  const count=tileRange(t,bounds,area,level);
   const side=(t.tileSize||512)*2**Math.max(0,level-(t.maxGrid??t.maxLevel))+2*(t.bleed||0);
   if(count*side*side*4<=budget*.84)break;
   level--
  }
  return level
 }
-// No fetch or worker dependency. Image URLs also work when the reader is
-// opened from disk. Animation and speculative loads share the same LRU.
-function images(win,options,repaint){
+// One cache per canvas. The reader and editor use the same camera math,
+// image queue and tile pyramid, including when opened directly from disk.
+function createMedia(win,options={},repaint=()=>{}){
  const low=win.matchMedia?.('(pointer:coarse)').matches;
  const limit=(options.cacheMB||(low?96:160))*1048576;
  const items=new Map(),wanted=new Map();
  let frame=0,bytes=0,running=0,closed=false;
+ let level=0,forecast=0,current=null;
  function evict(){
   if(bytes<=limit)return;
   for(const [url,e] of items){
@@ -175,13 +192,15 @@ function images(win,options,repaint){
  function pump(){
   if(closed)return;
   for(const [url,urgent] of wanted){
-   if(running>=(urgent?10:2))return;
+   if(running>=10)return;
+   if(!urgent&&running>=2)continue;
    wanted.delete(url);
    if(items.has(url)||!urgent&&bytes>=limit*.86)continue;
    const img=new win.Image(),e={img,bytes:0,loading:true,frame:urgent?frame:-1};
    running++;items.set(url,e);
    const finish=ok=>{
-    if(closed)return;
+    if(closed||items.get(url)!==e)return;
+    if(ok&&(!img.naturalWidth||!img.naturalHeight))ok=false;
     img.onload=img.onerror=null;
     e.loading=false;e.ok=ok;running--;
     if(ok){e.bytes=img.naturalWidth*img.naturalHeight*4;bytes+=e.bytes}
@@ -194,20 +213,90 @@ function images(win,options,repaint){
   }
  }
  function get(url,need=true){
+  if(closed)return null;
   const e=items.get(url);
   if(!e){if(need)wanted.set(url,true);return null}
   items.delete(url);items.set(url,e);e.frame=frame;
   if(e.loading&&need)e.img.fetchPriority='high';
-  return e.ok?e.img:null
+  return e.ok&&e.img.complete!==false&&e.img.naturalWidth&&e.img.naturalHeight?e.img:null
+ }
+ function ready(){
+  return ![...wanted.values()].some(Boolean)&&![...items.values()].some(e=>e.frame===frame&&e.loading)
+ }
+ function begin(){
+  win.clearTimeout(forecast);current=null;level=0;
+  frame++;wanted.clear()
+ }
+ function clear(){
+  begin();
+  for(const {img,loading} of items.values()){
+   img.onload=img.onerror=null;
+   if(loading)img.removeAttribute?.('src')
+  }
+  items.clear();running=bytes=0
+ }
+ function terrain(ctx,t,bounds,camera,dpr,source=url=>url){
+  const {x:cx,y:cy,width,height,pixelsPerUnit:unit}=camera;
+  const area=[cx-width/(2*unit),cy-height/(2*unit),width/unit,height/unit];
+  current={t,bounds,camera,dpr,source};
+  level=tileLevel(t,bounds,area,unit*dpr,limit);
+  const base=t.minLevel||0;
+  const cells=[];let complete=true;
+  function tile(src,fallback,need=true){
+   const url=source(src);
+   // Touch the failure too. Evicting it while this cell is visible could
+   // otherwise retry a broken patch on every frame in a small cache.
+   const img=get(url,need);
+   return fallback&&items.get(url)?.ok===false?get(source(fallback),need):img
+  }
+  tileRange(t,bounds,area,level,(src,box,fallback)=>{
+   const img=tile(src,fallback);
+   if(img)cells.push([img,box]);else complete=false
+  });
+  const u=x=>Math.round((width/2+(x-cx)*unit)*dpr);
+  const v=y=>Math.round((height/2+(y-cy)*unit)*dpr);
+  const put=(img,[x,y,w,h])=>{
+   const X=u(x),Y=v(y),pad=t.bleed||0;
+   ctx.drawImage(img,pad,pad,img.naturalWidth-2*pad,img.naturalHeight-2*pad,X,Y,u(x+w)-X,v(y+h)-Y)
+  };
+  ctx.save();ctx.resetTransform();
+  if(!complete)for(let l=base;l<level;l++){
+   tileRange(t,bounds,area,l,(src,box,fallback)=>{
+    const img=tile(src,fallback,l===base);
+    if(img)put(img,box)
+   })
+  }
+  for(const [img,box] of cells)put(img,box);
+  ctx.restore()
+ }
+ function end(predict=true){
+  evict();pump();
+  if(closed||!predict||!current||!ready()||win.document?.hidden||win.navigator?.connection?.saveData)return;
+  const {t,bounds,camera,dpr,source}=current;
+  if(t.maxLevel===(t.minLevel||0))return;
+  const {x:cx,y:cy,width,height,pixelsPerUnit:unit}=camera;
+  forecast=win.setTimeout(()=>{
+   const candidates=[];
+   for(const l of [level+1,level-1]){
+    if(l<(t.minLevel||0)||l>t.maxLevel)continue;
+    const boundary=tileScale(t,bounds,Math.min(l,level));
+    const area=[cx-width*dpr*.53/boundary,cy-height*dpr*.53/boundary,width*dpr*1.06/boundary,height*dpr*1.06/boundary];
+    tileRange(t,bounds,area,l,(src,b)=>{
+     const p=center(b),distance=Math.abs(Math.log2(unit*dpr/boundary));
+     candidates.push({url:source(src),score:distance+Math.hypot((p.x-cx)/area[2],(p.y-cy)/area[3])})
+    })
+   }
+   for(const {url} of candidates.sort((a,b)=>a.score-b.score).slice(0,14)){
+    if(!items.has(url)&&!wanted.has(url))wanted.set(url,false)
+   }
+   pump()
+  },95)
  }
  return {
-  limit,get,
-  begin(){frame++;wanted.clear()},
-  end(){evict();pump()},
-  prefetch(urls){for(const u of urls)if(!items.has(u)&&!wanted.has(u))wanted.set(u,false);pump()},
-  get ready(){return ![...wanted.values()].some(Boolean)&&![...items.values()].some(e=>e.frame===frame&&e.loading)},
-  stats:()=>({bytes,limit,images:items.size,running,queued:wanted.size}),
-  dispose(){closed=true;for(const {img} of items.values())img.onload=img.onerror=null;wanted.clear();items.clear()}
+  begin,terrain,get,end,clear,
+  get ready(){return ready()},
+  stats:()=>({bytes,limit,images:items.size,running,queued:wanted.size,level}),
+  dispose(){closed=true;clear()}
  }
 }
 
@@ -323,18 +412,21 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
  const shown=m=>m.main||m.seal||m.focus||!lettering.overlaps(m.box);
  return {marks:marks.filter(shown),texts,pins:pins.filter(p=>p.focus||!lettering.overlaps([p.x-p.radius,p.y-p.radius,p.radius*2,p.radius*2]))}
 }
+function orderPlaces(places,selection){
+ return places.sort((a,b)=>Number(selection!=null&&b.id===selection)-Number(selection!=null&&a.id===selection)||rank(a)-rank(b))
+}
 function create(canvas,initialScene,options={}){
  const win=canvas.ownerDocument.defaultView,doc=canvas.ownerDocument;
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)throw Error('A 2D canvas is required');
  let scene,bounds,style,places=[],labels=[],visibility={},opacity={},selection=null,route=[];
- let width=1,height=1,dpr=1,cx=0,cy=0,zoom=1,unit=1,level=0;
- let frame=0,tween=null,forecast=0,hover=null,destroyed=false,started=false,ready=false;
+ let width=1,height=1,dpr=1,cx=0,cy=0,zoom=1,unit=1;
+ let frame=0,tween=null,hover=null,destroyed=false,started=false,ready=false;
  let changed=true,dirty=true,layoutDirty=true,geometryDirty=true;
  let featureHits=[],mapLayout={},draw=null,trail=[],moving=false,previous=null;
  const index=new Map(),events=[],pointers=new Map();
  const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
- const imageCache=images(win,options,repaint);
+ const imageCache=createMedia(win,options,repaint);
  const surface=doc.createElement('canvas'),layerContext=surface.getContext('2d');
  const screen=(x,y)=>({x:width/2+(x-cx)*unit,y:height/2+(y-cy)*unit});
  const world=(x,y)=>({x:cx+(x-width/2)/unit,y:cy+(y-height/2)/unit});
@@ -381,10 +473,7 @@ function create(canvas,initialScene,options={}){
    ({x:cx,y:cy}=center(bounds));zoom=1
   }
   started=false;ready=false;tween=null;previous=null;
-  sortPlaces();resize();invalidate()
- }
- function sortPlaces(){
-  places.sort((a,b)=>Number(selection!=null&&b.id===selection)-Number(selection!=null&&a.id===selection)||rank(a)-rank(b))
+  orderPlaces(places,selection);resize();invalidate()
  }
  function setView(v,animate=false){
   const x=Number.isFinite(v.x)?v.x:cx,y=Number.isFinite(v.y)?v.y:cy;
@@ -416,44 +505,6 @@ function create(canvas,initialScene,options={}){
   if(!Number.isFinite(factor)||factor<=0)return;
   const a=world(x,y),start=tween?.zoom??zoom,n=clamp(start*factor,Math.min(start,1),style.maxZoom);
   setView({x:a.x-(x-width/2)/(fitted()*n),y:a.y-(y-height/2)/(fitted()*n),zoom:n},animate)
- }
- function terrain(t,area){
-  level=tileLevel(t,bounds,area,unit*dpr,imageCache.limit);
-  const base=t.minLevel||0;
-  const cells=[];let complete=true;
-  tileRange(t,bounds,area,level,(src,box)=>{
-   const img=imageCache.get(source(src));
-   if(img)cells.push([img,box]);else complete=false
-  });
-  const put=(img,[x,y,w,h])=>{
-   const a=screen(x,y),b=screen(x+w,y+h),pad=t.bleed||0;
-   const X=Math.round(a.x*dpr),Y=Math.round(a.y*dpr);
-   ctx.drawImage(img,pad,pad,img.naturalWidth-2*pad,img.naturalHeight-2*pad,X,Y,Math.round(b.x*dpr)-X,Math.round(b.y*dpr)-Y)
-  };
-  if(!complete)for(let l=base;l<level;l++){
-   tileRange(t,bounds,area,l,(src,box)=>{
-    const img=imageCache.get(source(src),l===base);
-    if(img)put(img,box)
-   })
-  }
-  for(const [img,box] of cells)put(img,box)
- }
- function plan(t){
-  win.clearTimeout(forecast);
-  if(!t||moving||tween||doc.hidden||!imageCache.ready||win.navigator.connection?.saveData)return;
-  forecast=win.setTimeout(()=>{
-   const candidates=[];
-   for(const l of [level+1,level-1]){
-    if(l<(t.minLevel||0)||l>t.maxLevel)continue;
-    const boundary=tileScale(t,bounds,Math.min(l,level));
-    const area=[cx-width*dpr*.53/boundary,cy-height*dpr*.53/boundary,width*dpr*1.06/boundary,height*dpr*1.06/boundary];
-    tileRange(t,bounds,area,l,(src,b)=>{
-     const p=center(b),distance=Math.abs(Math.log2(unit*dpr/boundary));
-     candidates.push({url:source(src),score:distance+Math.hypot((p.x-cx)/area[2],(p.y-cy)/area[3])})
-    })
-   }
-   imageCache.prefetch(candidates.sort((a,b)=>a.score-b.score).slice(0,14).map(c=>c.url))
-  },95)
  }
  function vectors(area){
   if(!scene.layers?.length){featureHits=[];return}
@@ -584,7 +635,7 @@ function create(canvas,initialScene,options={}){
   const p=screen(bounds[0],bounds[1]);ctx.fillStyle=style.ocean;
   ctx.fillRect(p.x*dpr,p.y*dpr,bounds[2]*unit*dpr,bounds[3]*unit*dpr);
   const t=scene.tiles&&hasLayer(scene.tiles)&&visible(scene.tiles,zoom)?scene.tiles:null;
-  if(t)terrain(t,area);
+  if(t)imageCache.terrain(ctx,t,bounds,view(),dpr,source);
   if(style.clipSheet){
    ctx.save();ctx.beginPath();ctx.rect(p.x*dpr,p.y*dpr,bounds[2]*unit*dpr,bounds[3]*unit*dpr);ctx.clip()
   }
@@ -596,7 +647,7 @@ function create(canvas,initialScene,options={}){
   paintSketches();
   if(trail.length)paintRoute({points:trail});
   if(options.onPaint){ctx.save();options.onPaint(ctx,view(),screen);ctx.restore()}
-  imageCache.end();plan(t);
+  imageCache.end(!moving&&!tween);
   ready=imageCache.ready;
   if(ready&&!started){started=true;options.onReady?.(view())}
  }
@@ -626,6 +677,7 @@ function create(canvas,initialScene,options={}){
    for(let i=featureHits.length-1;i>=0;i--){
     const hit=featureHits[i];
     if(hit.box&&!contains(hit.box,a,b,hit.width/2+5/unit))continue;
+    if(hit.clip&&!ctx.isPointInPath(hit.clip.path,a,b,hit.clip.rule))continue;
     if(hit.fill&&ctx.isPointInPath(hit.path,a,b,hit.rule))return hit.id;
     if(hit.stroke){
      ctx.lineWidth=Math.max(hit.width,10/unit);
@@ -637,7 +689,7 @@ function create(canvas,initialScene,options={}){
  }
  function setSelection(id){
   if(id===selection)return;
-  selection=id;sortPlaces();invalidate()
+  selection=id;orderPlaces(places,selection);invalidate()
  }
  function local(e){
   const b=canvas.getBoundingClientRect();
@@ -730,7 +782,7 @@ function create(canvas,initialScene,options={}){
  observer?.observe(canvas);
  function destroy(){
   destroyed=true;observer?.disconnect();events.forEach(remove=>remove());
-  win.cancelAnimationFrame(frame);win.clearTimeout(forecast);imageCache.dispose();
+  win.cancelAnimationFrame(frame);imageCache.dispose();
   surface.width=surface.height=0;
   canvas.style.touchAction=original.touch;canvas.style.cursor=original.cursor;
   if(!original.focus)canvas.removeAttribute('tabindex')
@@ -750,11 +802,11 @@ function create(canvas,initialScene,options={}){
   setDrawing(on,callback){draw=on?callback:null;trail=[];cursor();repaint()},
   redraw(){paths=new WeakMap();invalidate()},
   get ready(){return ready&&!dirty},
-  stats:()=>({...imageCache.stats(),level,marks:mapLayout.marks?.length||0,labels:mapLayout.texts?.length||0}),
+  stats:()=>({...imageCache.stats(),marks:mapLayout.marks?.length||0,labels:mapLayout.texts?.length||0}),
   destroy
  }
 }
-const api={create,drawLayers,defaults,casingStyle,symbol,layout,symbolBox,geometry};
+const api={create,createMedia,tileRange,drawLayers,defaults,casingStyle,symbol,layout,orderPlaces,symbolBox,geometry,layerClip};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.AtlasRenderer=api;
 })(globalThis);

@@ -2,6 +2,8 @@
 
 To work visually, start with the [Map Editor](editor.md). Its saved `map.json` works directly with the commands below. The editor keeps a separate block of drawing controls alongside the normal world and art. The reader compiler excludes that block.
 
+If you have both a regional sheet and an overview, [register the pair](editor-linked.md) and try the two Glass Coast surveys. You can edit shared places, compare [journeys](editor-network.md), trace [channels](editor-channels.md) over [high-resolution tiles](editor-tiles.md) and [carry reviewed corrections forward](editor-rebase.md) when a survey changes.
+
 Start with two known places and one route between them. Once the positions, route length and printed labels agree, you have a useful baseline for adding more detail. You can change the drawings at any point without moving a single stop.
 
 ## Start with an existing image

@@ -247,7 +247,15 @@ function exportSVG(world,art={},options={}){
   }
   flush();
   const edges=bands.map(({uses},i)=>group({'inkscape:label':'Casing '+(i+1)},uses.join('')));
-  layer(field.id,field.name||field.label||field.id,edges.concat(nodes),shown(field),alpha(field),true);
+  let content=edges.concat(nodes).join('\n');
+  if(content&&field.clipPath){
+   // Keep the layer's crop independent of the page trim and its individual
+   // paths editable, including the geometry under a bridge or tunnel.
+   const id=next('clip-'+field.id),rule=field.clipRule||'nonzero';
+   symbols.defs.push('<clipPath id="'+id+'"><path'+attrs({d:field.clipPath,'clip-rule':rule,'fill-rule':rule})+'/></clipPath>');
+   content=group({'clip-path':'url(#'+id+')'},content)
+  }
+  layer(field.id,field.name||field.label||field.id,content,shown(field),alpha(field),true);
  }
  const jobs=[];
  for(const raw of world.places||[]){

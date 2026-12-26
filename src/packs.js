@@ -81,6 +81,10 @@ function combinePacks(world,art){
   const style=art.layerStyles?.[id];
   const field=style?{...layer,style:{...layer.style,...style}}:layer;
   checkLegend(field);
+  if(field.clipPath!=null&&(!text(field.clipPath)||!/^\s*[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE,\s.+-]+$/.test(field.clipPath)||!/[0-9]/.test(field.clipPath)))
+   bad('Expected SVG path data for clipPath on '+id);
+  if(field.clipRule!=null&&(!field.clipPath||!['nonzero','evenodd'].includes(field.clipRule)))
+   bad('Use nonzero or evenodd with a clipPath on '+id);
   const bands=field.style?.casings;
   if(bands!=null){
    if(!Array.isArray(bands))bad('Expected a casings array for '+id);

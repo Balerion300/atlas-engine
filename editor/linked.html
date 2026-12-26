@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- local-base -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Linked maps · Atlas Map Editor</title>
+<link rel="stylesheet" href="linked.css">
+</head>
+<body>
+<header>
+ <a class="brand" id="solo" href="index.html" title="Return to the single-map editor">
+  <svg width="37" height="37" viewBox="-25 -25 50 50" fill="none" stroke="currentColor" aria-hidden="true">
+   <circle r="17"/><circle r="14" stroke-width=".6"/><path d="M-14-14 3-3 14-14 3 3 14 14-3 3-14 14-3-3Z"/>
+   <path d="M0-23 4-4 22 0 4 4 0 23-4 4-22 0-4-4Z" fill="#183c3e"/>
+   <path d="M0-23 0 0 4-4ZM22 0 0 0 4 4ZM0 23 0 0-4 4ZM-22 0 0 0-4-4Z" fill="currentColor"/>
+  </svg>
+  <span>Atlas <em>Map Editor</em></span>
+ </a>
+ <div class="project"><strong id="projectName">Linked maps</strong><small id="autosave"></small></div>
+ <nav aria-label="Project">
+  <button id="open" data-icon="folder" aria-label="Open edits" title="Load edits against these maps"><span>Open edits</span></button>
+  <button id="preview" data-icon="show" aria-label="Preview current map" title="Preview this chart in the reader"><span>Preview</span></button>
+  <button id="review" data-icon="layers" aria-label="Review edits" title="Review changes to both maps"><span>Review</span><b id="count">0</b></button>
+  <button id="save" class="gold" data-icon="save" aria-label="Save edits" title="Download an edits file (Ctrl+S)"><span>Save edits</span></button>
+  <button id="help" data-icon="help" aria-label="Help" title="How linked edits work"></button>
+ </nav>
+</header>
+<nav class="toolbar" aria-label="Tools">
+ <div>
+  <button id="undo" data-icon="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
+  <button id="redo" data-icon="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
+ </div>
+ <div id="tools"></div>
+ <div>
+  <button id="search" data-icon="find" title="Find on either map (F)" aria-label="Find a place"><span>Find a place</span></button>
+  <button id="inspector" data-icon="panel" title="Toggle controls" aria-label="Toggle controls" aria-expanded="true"></button>
+ </div>
+</nav>
+<main>
+ <div class="workspace">
+  <div id="sheets"></div>
+  <div id="strip"><span id="hint"></span><button id="cancel" hidden>Cancel</button><button class="primary" id="finish" data-icon="check" hidden>Finish</button></div>
+ </div>
+ <aside id="panel" aria-label="Editing controls">
+  <div class="panel-top"><span id="context"></span><button id="closePanel" aria-label="Close controls" data-icon="close"></button></div>
+  <div id="controls"></div>
+ </aside>
+</main>
+<footer><span id="status" role="status">Opening charts…</span><span id="coords"></span><button id="credits">Sources &amp; credits</button></footer>
+<dialog id="modal" aria-labelledby="modalName">
+ <div class="dialog-top"><h2 id="modalName"></h2><button id="dismiss" data-icon="close" aria-label="Close dialog"></button></div>
+ <section id="content"></section>
+ <div id="actions"></div>
+</dialog>
+<div id="toast" role="alert" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="drawingFile" accept=".json,application/json" hidden>
+<noscript>Enable JavaScript to edit your charts locally.</noscript>
+<!-- registered-project -->
+<script src="engine.js"></script>
+<script src="ink.js"></script>
+<script src="stamps.js"></script>
+<script src="model.js"></script>
+<script src="board.js"></script>
+<script src="network.js"></script>
+<script src="channels.js"></script>
+<script src="ground.js"></script>
+<script src="project.js"></script>
+<script src="coast-pair.js"></script>
+<script src="icons.js"></script>
+<script src="export.js"></script>
+<script src="linked.js"></script>
+<script src="linked-tools.js"></script>
+<script src="linked-input.js"></script>
+</body>
+</html>

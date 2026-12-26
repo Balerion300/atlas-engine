@@ -1,5 +1,7 @@
 # Draw a map in the Atlas Map Editor
 
+For two views of the same region, choose **Linked maps** or open [the Glass Coast pair](../editor/linked.html). Follow the [linked map walkthrough](editor-linked.md) for connected edits, tiled backgrounds, review and rollback. The instructions below cover the single-sheet editor.
+
 Download [the main branch ZIP](https://github.com/Balerion300/atlas-engine/archive/refs/heads/main.zip), extract the whole folder and open [editor/index.html](../editor/index.html) in a recent browser. Keep its neighbouring files together. No server, account, build command or internet connection is needed. The original 0.1.0 downloads predate the editor.
 
 ## A first trip on the Glass Coast
@@ -58,7 +60,7 @@ Use **Places → Import symbols** to load one or more JSON files from the compan
 
 No button publishes a map. Local recovery keeps one draft in the browser when storage permits. A different browser or path may have different storage. Large maps can exceed the quota. Save important work as files. Undo history and unused drawings on the session shelf stay outside the downloads. Review existing art libraries and credits before distribution.
 
-The visual editor opens a single self-contained vector map up to 50 MB. It preserves available dates in the project and lets you restrict places, labels, areas and roads. Use the [authoring guide](authoring.md) for additional eras, external media, tiles, multi-volume atlases, advanced routing rules and adapters. Existing raw SVG paths and imported surveys are reference geometry. Only routes with matching editable controls should be reshaped. Previously compiled readers and print SVGs are distribution formats. Start from the source project.
+The single-sheet editor opens a self-contained vector map up to 50 MB. It preserves available dates in the project and lets you restrict places, labels, areas and roads. Use [linked maps](editor-linked.md) for a pair of existing surveys with [external images or tiles](editor-tiles.md). The [authoring guide](authoring.md) covers additional eras, advanced routing rules and adapters. Existing raw SVG paths and imported surveys are reference geometry. Only routes with matching editable controls should be reshaped. Previously compiled readers and print SVGs are distribution formats. Start from the source project.
 
 ## Shortcuts
 
