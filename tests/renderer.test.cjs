@@ -128,6 +128,32 @@ test('click consumption, pinch anchor, drag and freehand strokes remain independ
  assert.equal(events.length,1);r.destroy()
 });
 
+test('a review diamond belongs to the clickable label, never to the place name',()=>{
+ const h=host(),p={id:'shinglewatch',name:'Shinglewatch',x:100,y:50,placementReview:'Verify the bank.'};
+ const renderer=require('../src/renderer.js'),style={...renderer.defaults,showReviews:true};
+ const label=()=>renderer.layout(h.ctx,[p],[],{bounds},style,{width:1000,height:500,zoom:1},
+  (x,y)=>({x:(x+100)*2.5,y:(y+50)*2.5}),null).texts[0];
+ const flagged=label();assert(flagged.flag>0);assert.equal(flagged.words,p.name);
+ style.showReviews=false;const plain=label();
+ close(flagged.bounds[2]-plain.bounds[2],flagged.flag);
+ assert.equal(plain.flag,0);assert.equal(plain.words,p.name);
+ const r=create(h.canvas,{bounds,places:[p]},{style:{fitPadding:0}});
+ h.step();assert.equal(r.pick(flagged.bounds[0]+2,flagged.v),p.id);
+ r.destroy()
+});
+
+test('a short jetty inset avoids the selected Glass Coast pin on a narrow chart',()=>{
+ const h=host();h.canvas.clientWidth=390;
+ const route={id:'jetty',points:[[49,163],[50,163]],sketch:{caption:'Reedhaven jetty'}};
+ const place={id:'spire-hill',name:'Spire Hill',x:195,y:250};
+ const r=create(h.canvas,{bounds:[0,0,390,500],places:[place],layers:[{id:'roads',features:[route]}]},{style:{fitPadding:0}});
+ r.setSelection(place.id);h.step();
+ assert(h.calls.some(([k,v])=>k==='text'&&v===route.sketch.caption));
+ assert.equal(r.pick(195,250),place.id);
+ assert.equal(r.pick(191,76),route.id);
+ r.destroy()
+});
+
 test('Glass Coast short route sketch respects zoom, labels and layer visibility',()=>{
  const h=host(),route={id:'jetty',points:[[159,355],[160,355]],sketch:{caption:'Reedhaven jetty',minZoom:3}}
  const r=create(h.canvas,{bounds:[0,0,930,680],layers:[{id:'roads',features:[route]}]})

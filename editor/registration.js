@@ -19,7 +19,10 @@ const AtlasRegistration=(()=>{
   for(const id of project.links){
    if(id===omit)continue;
    const p=site(a.get(id),era),q=site(b.get(id),era);
-   if(p&&q)anchors.push({id,name:p.name,from:[p.x,p.y],to:[q.x,q.y]})
+   // A counterpart can share its identity and edits without becoming
+   // independent evidence. Exclude derived pins in both directions.
+   if(p&&q&&p.controlPoint!==false&&q.controlPoint!==false)
+    anchors.push({id,name:p.name,from:[p.x,p.y],to:[q.x,q.y]})
   }
   return anchors
  }

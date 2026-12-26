@@ -225,6 +225,56 @@ const linkedAtlas=(()=>{
    btn('Back to review',()=>report(),'border'),btn('Return to editing',close,'primary')
   ],true)
  }
+ function placementsForReview(includeEstimates=false){
+  const rows=[];
+  for(const [side,{world}] of project.maps.entries())for(const p of world.places){
+   for(const date of world.eras){
+    if(!AtlasProject.visible(p,date))continue;
+    const site={...p,...p.dates?.[date]};
+    if(site.placementReview||includeEstimates&&site.controlPoint===false)
+     rows.push({side,date,id:p.id,name:site.name,reason:site.placementReview})
+   }
+  }
+  return rows.sort((a,b)=>a.name.localeCompare(b.name))
+ }
+ function inspectPlacement({side,date,id}){
+  if(state.pairing||state.points.length)throw Error('Finish or cancel the current drawing or link first.');
+  if($('modal').open)close();
+  views[side].era=date;
+  if(project.links.has(id)&&map(1-side).world.eras.includes(date))views[1-side].era=date;
+  // A correction to an estimate must never move its source by default.
+  state.dragMode='move';state.moveBoth=false;state.editBoth=false;
+  choose(id,side);
+  if(mobile())collapse(true)
+ }
+ function placements(rows){
+  const search=field('Filter placements','','search'),list=node('div','results');
+  search.placeholder='Find a site or search the notes';
+  const paint=()=>{
+   const q=search.value.toLowerCase().trim();list.replaceChildren();
+   for(const r of rows){
+    if(![r.name,r.id,r.reason,sideName(r.side)].join(' ').toLowerCase().includes(q))continue;
+    const button=btn(r.name,()=>inspectPlacement(r),'result flag');
+    button.append(node('span','',sideName(r.side)+' · '+r.date),node('span','',r.reason));
+    list.append(button)
+   }
+   if(!list.children.length)list.append(msg('No matching placements.'))
+  };
+  search.oninput=paint;
+  search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector('button')?.click()}};
+  paint();
+  modal('Check placements · '+rows.length,[
+   msg('Choose a site to compare both maps. Moves and detail edits start on the flagged map only. The source notes remain until the mapmaker updates the pack.','reading'),
+   append(node('div','pinned'),search),list],[btn('Back to review',()=>report(),'border')]);
+  search.focus()
+ }
+ function openPlacement(){
+  const args=new URLSearchParams(location.hash.slice(1)),id=args.get('review');
+  if(!id)return;
+  const item=placementsForReview(true).find(r=>r.id===id&&(!args.has('map')||args.get('map')===map(r.side).world.id)&&
+   (!args.has('era')||args.get('era')===r.date));
+  if(item)inspectPlacement(item)
+ }
  function report(candidate=project,loading=false){
   const content=node('div','stack');
   const panels=[content];
@@ -233,13 +283,15 @@ const linkedAtlas=(()=>{
   const buttons=[checks];
   if(!loading&&state.pairing)content.append(msg('The proposed position is still a preview. Choose Place here or Skip on the map before saving.','reading warning'));
   content.append(msg((config.review||'Save edits downloads a proposal. Review it with the local project builder to make the changes permanent.'),'reading'));
+  const flags=loading?[]:placementsForReview();
+  if(flags.length)content.append(btn('Check placements · '+flags.length,()=>placements(flags),'border','find'));
   const dates=AtlasAccuracy.dates(candidate);
   if(!loading&&dates.length){
    const current=dates.includes(era())?era():dates[0];
    const choices=select('Test date',dates.map(e=>[e,map().world.eraNames?.[e]||e]),current);
    const review=btn('Placement accuracy',()=>accuracy(choices.value),'border','find');
    content.append(row(review,dates.length>1?choices:null),
-    msg('Hide each shared pin in turn and check where the editor would place it. Includes confirmed links in this draft.'))
+    msg('Hide each control point in turn and check where the editor would place it. Derived positions marked as estimates are excluded.'))
   }
   if(!count)content.append(msg('No changes yet. Select a site, move it and return here to compare both charts.'));
   for(const [index,line] of candidate.report.entries()){
@@ -289,7 +341,7 @@ const linkedAtlas=(()=>{
    }
    if(!results.length)list.append(msg('No matching places.'))
   }
-  q.oninput=paint;q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()};
+  q.oninput=paint;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector('button')?.click()}};
   paint();modal('Find a place',[search,list]);q.focus()
  }
  function preview(i=state.side){
@@ -400,7 +452,9 @@ const linkedAtlas=(()=>{
   $('modal').oncancel=e=>{e.preventDefault();close()};
   refresh();focus(state.id,true);
   for(const i of [0,1])ui.bind(i);
-  ui.keys()
+  ui.keys();
+  window.addEventListener('hashchange',()=>safe(openPlacement));
+  safe(openPlacement)
  }
  return {start,$,config,project,shelf,state,boards,views,ui,ink,net,xy,round,mobile,collapse,node,append,row,msg,block,label,options,select,field,check,btn,
   setHint,status,fail,toast,safe,close,modal,map,era,place,resolved,linked,counterpart,dateLink,sideName,dateName,active,focus,updateSelection,

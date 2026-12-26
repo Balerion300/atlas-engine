@@ -1,5 +1,7 @@
 # Build your first illustrated map
 
+If one chart already has a fuller register, follow the [Glass Coast transfer example](editor-transfers.md). It covers a dated batch, placement warnings, a correction on one chart and extra room for print leaders.
+
 To work visually, start with the [Map Editor](editor.md). Its saved `map.json` works directly with the commands below. The editor keeps a separate block of drawing controls alongside the normal world and art. The reader compiler excludes that block.
 
 If you have both a regional sheet and an overview, [register the pair](editor-linked.md) and try the two Glass Coast surveys. You can edit shared places, compare [journeys](editor-network.md), trace [channels](editor-channels.md) over [high-resolution tiles](editor-tiles.md) and [carry reviewed corrections forward](editor-rebase.md) when a survey changes.

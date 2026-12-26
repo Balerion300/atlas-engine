@@ -16,6 +16,8 @@ Offer [optional thematic views](docs/thematic.md) when they answer a reader ques
 
 ## Make a small working map
 
+For a batch of missing places, [compare the two registers](docs/editor-transfers.md) at a shared date. Review identity conflicts, bank and shoreline evidence, travel links and drawing rights. Keep transferred estimates out of the survey controls. Put only reader-safe explanations in the destination pack and verify review links at phone width.
+
 For a detail sheet and an overview of the same area, try [the paired Glass Coast example](editor/linked.html) and follow [the linked project guide](docs/editor-linked.md). Work from the two source packs. Confirm shared IDs, compatible date keys and the scale and orientation of each survey. [Test placement accuracy](docs/editor-registration.md) with and without nearby landmarks. Check the ground before explicitly confirming a new counterpart. Verify a linked site move, a chart-only drawing offset, one dated detail and a journey on each chart. Keep proposals, survey reports and ledgers outside distribution folders. Check the change list against the brief before accepting corrections. Flag unresolved [rebase conflicts](docs/editor-rebase.md).
 
 For visual authoring, open [editor/index.html](editor/index.html) from a local checkout. Follow [the Map Editor walkthrough](docs/editor.md). Try one coast, two places and a road, then check the trip in Preview. Save the editable project separately from any exported reader. Preserve the top-level `editor` block and its links to generated artwork. Use the existing source adapter for custom or multi-volume deployments. Keep reference sheets and unapproved drawings out of every distribution.

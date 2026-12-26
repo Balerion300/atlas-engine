@@ -1,5 +1,7 @@
 # Estimate a matching position on a second chart
 
+For a group of existing settlements, use the [batch comparison and review guide](editor-transfers.md). A linked pair marked `controlPoint: false` on either chart is excluded from fitting and accuracy tests in both directions.
+
 Use [the linked editor](../editor/linked.html) from a local checkout. The Glass Coast and the Pilot’s Chart are two drawings with four named places in common. Spire Hill is slightly displaced on the second survey. A simple copy of the coordinates would miss that difference.
 
 ## Try a new castle

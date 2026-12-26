@@ -385,7 +385,8 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
   const font=(p.italic?'italic ':'')+weight+' '+size+'px '+(p.font||palette.font);
   ctx.font=font;
   const measure=s=>ctx.measureText(s).width+Math.max(0,s.length-1)*spacing;
-  const width=measure(words),height=size*1.17;
+  const flag=p.placementReview&&palette.showReviews!==false?size*.9:0;
+  const width=measure(words)+flag,height=size*1.17;
   const W=Math.abs(width*Math.cos(angle))+Math.abs(height*Math.sin(angle));
   const H=Math.abs(width*Math.sin(angle))+Math.abs(height*Math.cos(angle));
   const a=box?box[0]+box[2]/2:x,b=box?box[1]+box[3]/2:y;
@@ -407,7 +408,7 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
   }
   if(!best||box&&lettering.overlaps(box)&&!focus)continue;
   collisions.add(best.bounds);solid.add(best.bounds);lettering.add(expand(best.bounds,gap*.6));
-  texts.push({...best,p,words,font,angle,spacing,focus})
+  texts.push({...best,p,words,font,angle,spacing,focus,flag,width})
  }
  const shown=m=>m.main||m.seal||m.focus||!lettering.overlaps(m.box);
  return {marks:marks.filter(shown),texts,pins:pins.filter(p=>p.focus||!lettering.overlaps([p.x-p.radius,p.y-p.radius,p.radius*2,p.radius*2]))}
@@ -572,8 +573,16 @@ function create(canvas,initialScene,options={}){
   ctx.globalAlpha=alpha;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(let i=mapLayout.texts.length-1;i>=0;i--){
-   const {u,v,p,words,font,angle,spacing,focus}=mapLayout.texts[i];
+   const {u,v,p,words,font,angle,spacing,focus,flag,width}=mapLayout.texts[i];
    ctx.save();fade(p);ctx.translate(u,v);ctx.rotate(angle);ctx.font=font;
+   if(flag){
+    // Include the diamond in label collision and picking bounds. Keep
+    // the name itself unchanged for the index, links and assistive text.
+    const x=(flag-width)/2,d=flag*.35;
+    ctx.beginPath();ctx.moveTo(x,-d);ctx.lineTo(x+d,0);ctx.lineTo(x,d);ctx.lineTo(x-d,0);ctx.closePath();
+    ctx.strokeStyle=style.paper;ctx.lineWidth=2.8;ctx.stroke();
+    ctx.fillStyle=style.reviewColor||'#973b20';ctx.fill();ctx.translate(flag/2,0)
+   }
    if('letterSpacing' in ctx)ctx.letterSpacing=spacing+'px';
    ctx.fillStyle=focus?style.selected:paint(p.color,style)||style.ink;
    ctx.strokeStyle=paint(p.halo,style)||style.paper;ctx.lineWidth=p.haloWidth??3;
@@ -608,10 +617,24 @@ function create(canvas,initialScene,options={}){
     const [l,t,w,h]=envelope(f.points);
     const p=screen(l+w/2,t+h/2),span=Math.max(w,h);
     if(!span||span*unit>65||!contains([0,0,width,height],p.x,p.y))continue;
-    const dx=p.x>width/2?-1:1;
-    const x=clamp(p.x+dx*142,63,width-63),y=clamp(p.y+(p.y>height/2?-87:87),53,height-53);
-    if(Math.hypot(x-p.x,y-p.y)<95)continue;
-    const box=[x-59,y-49,118,98];
+    if(width<126||height<106)continue;
+    // A small inset is itself clickable. Try the other quadrants before
+    // it can intercept a pin, an offset drawing or a selected label.
+    const dx=p.x>width/2?-142:142,dy=p.y>height/2?-87:87;
+    let best=null,score=Infinity;
+    for(const [a,b] of [[dx,dy],[dx,-dy],[-dx,dy],[-dx,-dy],[0,dy*2],[0,-dy*2]]){
+     const x=clamp(p.x+a,63,width-63),y=clamp(p.y+b,53,height-53);
+     if(Math.hypot(x-p.x,y-p.y)<95)continue;
+     const box=[x-59,y-49,118,98],pad=expand(box,5);
+     if(sketches.some(s=>near(pad,s.box))||
+        mapLayout.marks.some(m=>near(pad,m.box)||contains(pad,m.origin.x,m.origin.y)))continue;
+     let covered=0;
+     for(const label of mapLayout.texts)if(near(pad,label.bounds))covered+=label.focus?Infinity:1;
+     if(covered<score){score=covered;best={x,y,box}}
+     if(!score)break
+    }
+    if(!best)continue;
+    const {x,y,box}=best;
     ctx.save();ctx.globalAlpha*=alpha;ctx.strokeStyle=style.ink;ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle=style.paper;ctx.fillRect(...box);ctx.strokeRect(...box);

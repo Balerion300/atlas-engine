@@ -172,6 +172,7 @@
   }
   const header=block(split(node('span','pill'+(linked()?'':' muted'),linked()?'Linked site':'One chart'),btn('Centre',()=>focus(),'','find')),
    heading(p.name),msg([p.kind,p.holder].filter(Boolean).join(' · ')));
+  if(p.placementReview)header.append(msg('Check placement · '+p.placementReview,'reading warning'));
   const edits=block(split(title('On this date'),node('small','',dateName(S.side))));
   if(dateLink())edits.append(check('Update both maps',S.editBoth,v=>{S.editBoth=v;refresh()}));
   else edits.append(msg(linked()?'Different dates. Changes stay on this chart.':'Changes stay on this chart.'));

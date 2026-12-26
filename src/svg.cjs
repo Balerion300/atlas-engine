@@ -166,8 +166,44 @@ function marginKey(fields,era,bounds,scale,s,symbols,next){
  return {width:width/scale,body:group({transform:'translate('+(x+w)+' '+y+') scale('+(1/scale)+')'},paper+parts.join(''))}
 }
 
+// Optional extra room for a crowded print plate. Walk around the pin in
+// page units, score only clear boxes, and prefer short, unobstructed leads.
+// The geographic coordinates never change. Failure keeps the editable
+// entry on the same hidden detail layer as the standard layout.
+function callout(x,y,proposal,fit,scale,reach){
+ let best,score=Infinity;
+ const step=Math.max(6,reach/48);
+ for(const k of [.84,.68,.55]){
+  const a=proposal(k,0),[L,T,R,B]=a.box;
+  const halfW=(R-L)/2,halfH=(B-T)/2,cost=(1-k)*50;
+  for(let n=0;n<24;n++){
+   const angle=Math.PI*n/12,cos=Math.cos(angle),sin=Math.sin(angle);
+   const shift=Math.min(halfW/Math.abs(cos),halfH/Math.abs(sin));
+   for(let r=0;r<=reach&&cost<score;r+=step){
+    const dx=x+(shift+r/scale)*cos-(L+R)/2,dy=y+(shift+r/scale)*sin-(T+B)/2;
+    const box=[L+dx,T+dy,R+dx,B+dy];
+    if(!fit.free(box))continue;
+    const u=Math.max(box[0],Math.min(box[2],x))-x,v=Math.max(box[1],Math.min(box[3],y))-y;
+    const length=Math.hypot(u,v)*scale;
+    let merit=length+cost;
+    for(let d=5;d<length;d+=5){
+     const px=x+d*u/length,py=y+d*v/length;
+     if(!fit.free([px,py,px,py]))merit+=8
+    }
+    if(merit<score){
+     score=merit;
+     best={...a,box,cx:a.cx+dx,Y:a.Y+dy,tx:a.tx+dx,ty:a.ty+dy,sx:a.sx+dx,sy:a.sy+dy}
+    }
+    break
+   }
+  }
+ }
+ return best
+}
 function exportSVG(world,art={},options={}){
  art=materialize(art);
+ const reach=options.leaderReach??0;
+ if(!Number.isFinite(reach)||reach<0)throw TypeError('Expected a nonnegative print leader reach');
  const scale=options.scale??1,era=options.era??world.defaultEra;
  const region=options.region&&world.views?.find(v=>v.id===options.region);
  if(options.region&&!region)throw Error('Unknown region '+options.region);
@@ -200,7 +236,7 @@ function exportSVG(world,art={},options={}){
  function object(type,p,body){
   const caption=p.name||p.text||p.id||p.kind||type;
   return group({id:next(type+'-'+(p.id||caption)),'inkscape:label':caption,'data-id':p.id,'data-kind':p.kind,
-    'data-layer':p.layer,'data-confidence':p.confidence,
+    'data-layer':p.layer,'data-confidence':p.confidence,'data-placement-review':p.placementReview,
     opacity:type!=='feature'&&type!=='detail'&&p.layer?opacity[p.layer]:null},label(caption,desc(p))+body)
  }
  const [l,t,w,h]=bounds;
@@ -337,6 +373,7 @@ function exportSVG(world,art={},options={}){
    candidate=attempts.find(a=>fit.free(a.box));
    if(candidate)break
   }
+  if(!candidate&&reach&&!unavailable(p))candidate=callout(x,y,proposal,fit,scale,reach);
   const {box,cx,Y,size,img,mark,tx,ty,sx,sy}=candidate||proposal(1,0);
   const fragments=[];
   const place=(layer,piece)=>{if(candidate)layer.push(piece);else fragments.push(piece)};

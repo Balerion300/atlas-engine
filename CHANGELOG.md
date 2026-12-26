@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Identify placements needing a closer look with a diamond beside the name. The reader can hide these marks while retaining the source notes.
+
+- [Compare two site registers](docs/editor-transfers.md), carry a dated set of places with their artwork, and inspect placement warnings in the linked editor. Derived pins stay out of both control surveys. Crowded print layouts can opt into a wider search for short leader lines. Clickable route insets avoid place symbols and selected labels on small screens.
+
 - [Estimate a new site’s position](docs/editor-registration.md) from nearby places on a linked chart. Check the provisional pin, inspect shore and river warnings, and adjust or skip it. The editor and command line can test existing shared pins one at a time and export a local comparison.
 
 - [Edit two charts side by side](docs/editor-linked.md) with the Glass Coast and the Pilot’s Chart. Link confirmed pins, adjust drawings independently, check dated details and shields, and compare journeys in both surveys. Review, approve, restore and rebase local proposals with the paired project builder.

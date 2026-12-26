@@ -17,6 +17,7 @@ docs/editor-network.md
 docs/editor-rebase.md
 docs/editor-registration.md
 docs/editor-tiles.md
+docs/editor-transfers.md
 docs/editor.md
 docs/geojson.md
 docs/glass-coast.svg
@@ -63,6 +64,7 @@ examples/glass-coast/style.js
 examples/glass-coast/survey.cjs
 examples/glass-coast/survey.geojson
 examples/glass-coast/thematic.cjs
+examples/glass-coast/transfer.cjs
 examples/glass-coast/world.js
 examples/ink-terrain/README.md
 examples/ink-terrain/build.py
@@ -91,6 +93,7 @@ src/roads.js
 src/svg.cjs
 src/svg.md
 src/symbol-import.cjs
+src/transfers.cjs
 src/travel.css
 src/travel.js
 tests/bake.test.cjs
@@ -123,5 +126,6 @@ tests/rivers.test.cjs
 tests/svg.test.cjs
 tests/symbol-import.test.cjs
 tests/thematic.test.cjs
+tests/transfers.test.cjs
 tests/travel-example.test.cjs
 tests/travel.test.cjs

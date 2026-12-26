@@ -77,6 +77,8 @@ function open(world,art){
  let era=world.eras.includes(query.get('era'))?query.get('era'):world.defaultEra;
  let renderer,planner,active='',selected=null,scene,index,trip,connections=false,theme=art.theme||{};
  const flagKeys=['showIcons','showLabels','showPins','showShields','autoIcons'];
+ if(world.places.some(p=>p.placementReview||Object.values(p.dates||{}).some(v=>v?.placementReview)))
+  flagKeys.push('showReviews');
  const flags=Object.fromEntries(flagKeys.map(k=>[k,query.has(k)?readBool(k):theme[k]!==false]));
  const dates=world.eraNames||{},panels=['place','about','options','travel','layers'];
  const titles={place:'Gazetteer',about:'Atlas guide',layers:'Map layers',travel:'Plan a journey',options:'Tools & sources'};
@@ -365,6 +367,11 @@ function open(world,art){
   if(icon){
    const im=append(box,'img',null,'artwork');if(!move)im.onload=()=>reveal(p);im.src=icon;im.alt=p.name
   }
+  if(p.placementReview){
+   const notice=append(box,'p',null,'note');
+   append(notice,'strong','Check placement · ');
+   notice.append(String(p.placementReview))
+  }
   if(p.holder)append(box,'h3',p.holder);
   for(const text of [p.description,p.note,p.status])if(text)append(box,'p',text);
   if(p.alternate)button(box,'View in '+(dates[p.alternate]||p.alternate),()=>changeEra(p.alternate),true);
@@ -496,7 +503,7 @@ function open(world,art){
  });
  function validView(v){
   return typeof v?.name==='string'&&v.name.trim()&&v.name.length<=60&&
-   flagKeys.every(k=>typeof v.style?.[k]==='boolean')&&controls.every(({id,adjustable})=>
+   flagKeys.every(k=>typeof v.style?.[k]==='boolean'||k==='showReviews'&&v.style?.[k]===undefined)&&controls.every(({id,adjustable})=>
     typeof v.visibility?.[id]==='boolean'&&(!adjustable||Number.isFinite(v.opacity?.[id])&&v.opacity[id]>=0&&v.opacity[id]<=1))
  }
  let savedLayers=[];
@@ -579,7 +586,7 @@ function open(world,art){
   }
   function lettering(){
    const group=section('Lettering & symbols');
-   const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom'};
+   const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom',showReviews:'◆ Placements to check'};
    for(const key of flagKeys){
     if(key==='showShields'&&!art.shields)continue;
     row(group,labels[key],flags[key],value=>{flags[key]=value;renderer.setStyle(flags)})

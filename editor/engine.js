@@ -711,7 +711,8 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
   const font=(p.italic?'italic ':'')+weight+' '+size+'px '+(p.font||palette.font);
   ctx.font=font;
   const measure=s=>ctx.measureText(s).width+Math.max(0,s.length-1)*spacing;
-  const width=measure(words),height=size*1.17;
+  const flag=p.placementReview&&palette.showReviews!==false?size*.9:0;
+  const width=measure(words)+flag,height=size*1.17;
   const W=Math.abs(width*Math.cos(angle))+Math.abs(height*Math.sin(angle));
   const H=Math.abs(width*Math.sin(angle))+Math.abs(height*Math.cos(angle));
   const a=box?box[0]+box[2]/2:x,b=box?box[1]+box[3]/2:y;
@@ -733,7 +734,7 @@ function layout(ctx,places,labels,scene,palette,camera,screen,selection){
   }
   if(!best||box&&lettering.overlaps(box)&&!focus)continue;
   collisions.add(best.bounds);solid.add(best.bounds);lettering.add(expand(best.bounds,gap*.6));
-  texts.push({...best,p,words,font,angle,spacing,focus})
+  texts.push({...best,p,words,font,angle,spacing,focus,flag,width})
  }
  const shown=m=>m.main||m.seal||m.focus||!lettering.overlaps(m.box);
  return {marks:marks.filter(shown),texts,pins:pins.filter(p=>p.focus||!lettering.overlaps([p.x-p.radius,p.y-p.radius,p.radius*2,p.radius*2]))}
@@ -898,8 +899,16 @@ function create(canvas,initialScene,options={}){
   ctx.globalAlpha=alpha;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(let i=mapLayout.texts.length-1;i>=0;i--){
-   const {u,v,p,words,font,angle,spacing,focus}=mapLayout.texts[i];
+   const {u,v,p,words,font,angle,spacing,focus,flag,width}=mapLayout.texts[i];
    ctx.save();fade(p);ctx.translate(u,v);ctx.rotate(angle);ctx.font=font;
+   if(flag){
+    // Include the diamond in label collision and picking bounds. Keep
+    // the name itself unchanged for the index, links and assistive text.
+    const x=(flag-width)/2,d=flag*.35;
+    ctx.beginPath();ctx.moveTo(x,-d);ctx.lineTo(x+d,0);ctx.lineTo(x,d);ctx.lineTo(x-d,0);ctx.closePath();
+    ctx.strokeStyle=style.paper;ctx.lineWidth=2.8;ctx.stroke();
+    ctx.fillStyle=style.reviewColor||'#973b20';ctx.fill();ctx.translate(flag/2,0)
+   }
    if('letterSpacing' in ctx)ctx.letterSpacing=spacing+'px';
    ctx.fillStyle=focus?style.selected:paint(p.color,style)||style.ink;
    ctx.strokeStyle=paint(p.halo,style)||style.paper;ctx.lineWidth=p.haloWidth??3;
@@ -934,10 +943,24 @@ function create(canvas,initialScene,options={}){
     const [l,t,w,h]=envelope(f.points);
     const p=screen(l+w/2,t+h/2),span=Math.max(w,h);
     if(!span||span*unit>65||!contains([0,0,width,height],p.x,p.y))continue;
-    const dx=p.x>width/2?-1:1;
-    const x=clamp(p.x+dx*142,63,width-63),y=clamp(p.y+(p.y>height/2?-87:87),53,height-53);
-    if(Math.hypot(x-p.x,y-p.y)<95)continue;
-    const box=[x-59,y-49,118,98];
+    if(width<126||height<106)continue;
+    // A small inset is itself clickable. Try the other quadrants before
+    // it can intercept a pin, an offset drawing or a selected label.
+    const dx=p.x>width/2?-142:142,dy=p.y>height/2?-87:87;
+    let best=null,score=Infinity;
+    for(const [a,b] of [[dx,dy],[dx,-dy],[-dx,dy],[-dx,-dy],[0,dy*2],[0,-dy*2]]){
+     const x=clamp(p.x+a,63,width-63),y=clamp(p.y+b,53,height-53);
+     if(Math.hypot(x-p.x,y-p.y)<95)continue;
+     const box=[x-59,y-49,118,98],pad=expand(box,5);
+     if(sketches.some(s=>near(pad,s.box))||
+        mapLayout.marks.some(m=>near(pad,m.box)||contains(pad,m.origin.x,m.origin.y)))continue;
+     let covered=0;
+     for(const label of mapLayout.texts)if(near(pad,label.bounds))covered+=label.focus?Infinity:1;
+     if(covered<score){score=covered;best={x,y,box}}
+     if(!score)break
+    }
+    if(!best)continue;
+    const {x,y,box}=best;
     ctx.save();ctx.globalAlpha*=alpha;ctx.strokeStyle=style.ink;ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle=style.paper;ctx.fillRect(...box);ctx.strokeRect(...box);
@@ -1820,6 +1843,8 @@ function open(world,art){
  let era=world.eras.includes(query.get('era'))?query.get('era'):world.defaultEra;
  let renderer,planner,active='',selected=null,scene,index,trip,connections=false,theme=art.theme||{};
  const flagKeys=['showIcons','showLabels','showPins','showShields','autoIcons'];
+ if(world.places.some(p=>p.placementReview||Object.values(p.dates||{}).some(v=>v?.placementReview)))
+  flagKeys.push('showReviews');
  const flags=Object.fromEntries(flagKeys.map(k=>[k,query.has(k)?readBool(k):theme[k]!==false]));
  const dates=world.eraNames||{},panels=['place','about','options','travel','layers'];
  const titles={place:'Gazetteer',about:'Atlas guide',layers:'Map layers',travel:'Plan a journey',options:'Tools & sources'};
@@ -2108,6 +2133,11 @@ function open(world,art){
   if(icon){
    const im=append(box,'img',null,'artwork');if(!move)im.onload=()=>reveal(p);im.src=icon;im.alt=p.name
   }
+  if(p.placementReview){
+   const notice=append(box,'p',null,'note');
+   append(notice,'strong','Check placement · ');
+   notice.append(String(p.placementReview))
+  }
   if(p.holder)append(box,'h3',p.holder);
   for(const text of [p.description,p.note,p.status])if(text)append(box,'p',text);
   if(p.alternate)button(box,'View in '+(dates[p.alternate]||p.alternate),()=>changeEra(p.alternate),true);
@@ -2239,7 +2269,7 @@ function open(world,art){
  });
  function validView(v){
   return typeof v?.name==='string'&&v.name.trim()&&v.name.length<=60&&
-   flagKeys.every(k=>typeof v.style?.[k]==='boolean')&&controls.every(({id,adjustable})=>
+   flagKeys.every(k=>typeof v.style?.[k]==='boolean'||k==='showReviews'&&v.style?.[k]===undefined)&&controls.every(({id,adjustable})=>
     typeof v.visibility?.[id]==='boolean'&&(!adjustable||Number.isFinite(v.opacity?.[id])&&v.opacity[id]>=0&&v.opacity[id]<=1))
  }
  let savedLayers=[];
@@ -2322,7 +2352,7 @@ function open(world,art){
   }
   function lettering(){
    const group=section('Lettering & symbols');
-   const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom'};
+   const labels={showLabels:'Names',showIcons:'Illustrations',showShields:'Heraldry',showPins:'Map pins',autoIcons:'Reveal art as you zoom',showReviews:'◆ Placements to check'};
    for(const key of flagKeys){
     if(key==='showShields'&&!art.shields)continue;
     row(group,labels[key],flags[key],value=>{flags[key]=value;renderer.setStyle(flags)})
@@ -3110,8 +3140,44 @@ function marginKey(fields,era,bounds,scale,s,symbols,next){
  return {width:width/scale,body:group({transform:'translate('+(x+w)+' '+y+') scale('+(1/scale)+')'},paper+parts.join(''))}
 }
 
+// Optional extra room for a crowded print plate. Walk around the pin in
+// page units, score only clear boxes, and prefer short, unobstructed leads.
+// The geographic coordinates never change. Failure keeps the editable
+// entry on the same hidden detail layer as the standard layout.
+function callout(x,y,proposal,fit,scale,reach){
+ let best,score=Infinity;
+ const step=Math.max(6,reach/48);
+ for(const k of [.84,.68,.55]){
+  const a=proposal(k,0),[L,T,R,B]=a.box;
+  const halfW=(R-L)/2,halfH=(B-T)/2,cost=(1-k)*50;
+  for(let n=0;n<24;n++){
+   const angle=Math.PI*n/12,cos=Math.cos(angle),sin=Math.sin(angle);
+   const shift=Math.min(halfW/Math.abs(cos),halfH/Math.abs(sin));
+   for(let r=0;r<=reach&&cost<score;r+=step){
+    const dx=x+(shift+r/scale)*cos-(L+R)/2,dy=y+(shift+r/scale)*sin-(T+B)/2;
+    const box=[L+dx,T+dy,R+dx,B+dy];
+    if(!fit.free(box))continue;
+    const u=Math.max(box[0],Math.min(box[2],x))-x,v=Math.max(box[1],Math.min(box[3],y))-y;
+    const length=Math.hypot(u,v)*scale;
+    let merit=length+cost;
+    for(let d=5;d<length;d+=5){
+     const px=x+d*u/length,py=y+d*v/length;
+     if(!fit.free([px,py,px,py]))merit+=8
+    }
+    if(merit<score){
+     score=merit;
+     best={...a,box,cx:a.cx+dx,Y:a.Y+dy,tx:a.tx+dx,ty:a.ty+dy,sx:a.sx+dx,sy:a.sy+dy}
+    }
+    break
+   }
+  }
+ }
+ return best
+}
 function exportSVG(world,art={},options={}){
  art=materialize(art);
+ const reach=options.leaderReach??0;
+ if(!Number.isFinite(reach)||reach<0)throw TypeError('Expected a nonnegative print leader reach');
  const scale=options.scale??1,era=options.era??world.defaultEra;
  const region=options.region&&world.views?.find(v=>v.id===options.region);
  if(options.region&&!region)throw Error('Unknown region '+options.region);
@@ -3144,7 +3210,7 @@ function exportSVG(world,art={},options={}){
  function object(type,p,body){
   const caption=p.name||p.text||p.id||p.kind||type;
   return group({id:next(type+'-'+(p.id||caption)),'inkscape:label':caption,'data-id':p.id,'data-kind':p.kind,
-    'data-layer':p.layer,'data-confidence':p.confidence,
+    'data-layer':p.layer,'data-confidence':p.confidence,'data-placement-review':p.placementReview,
     opacity:type!=='feature'&&type!=='detail'&&p.layer?opacity[p.layer]:null},label(caption,desc(p))+body)
  }
  const [l,t,w,h]=bounds;
@@ -3281,6 +3347,7 @@ function exportSVG(world,art={},options={}){
    candidate=attempts.find(a=>fit.free(a.box));
    if(candidate)break
   }
+  if(!candidate&&reach&&!unavailable(p))candidate=callout(x,y,proposal,fit,scale,reach);
   const {box,cx,Y,size,img,mark,tx,ty,sx,sy}=candidate||proposal(1,0);
   const fragments=[];
   const place=(layer,piece)=>{if(candidate)layer.push(piece);else fragments.push(piece)};

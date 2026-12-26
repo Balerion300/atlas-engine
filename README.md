@@ -12,6 +12,8 @@ Make an illustrated map that readers can explore in a browser and artists can ed
 
 ## New on the main branch
 
+**Compare whole registers.** [Bring missing places to a second chart](docs/editor-transfers.md) with their dated drawings, shields and sources. Try the Glass Coast batch example, open the flagged riverbank in **Review → Check placements** and correct the pilot’s chart independently.
+
 **Edit two charts side by side.** Open [editor/linked.html](editor/linked.html) from the extracted source. Move Spire Hill on the Glass Coast and watch the Pilot’s Chart update. Shift only the drawing to clear a road, compare journeys and check the shield on each date. The [linked map walkthrough](docs/editor-linked.md) covers your own map pair, reviewed changes, rollback and rebuilding both charts.
 
 **Place a new castle on both charts.** Add Shinglewatch to the Glass Coast. Nearby shared landmarks suggest a position on the Pilot’s Chart. Drag it, confirm it or keep the castle on just one chart. Use **Review → Placement accuracy** to [test the estimates](docs/editor-registration.md) against the towns you already know.

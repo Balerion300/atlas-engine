@@ -1,5 +1,7 @@
 # An editable atlas sheet
 
+**Crowded settlements.** Use a nonnegative `leaderReach` in output pixels to try additional positions for illustrated sites that would otherwise move to the hidden detail layer. The default is zero. The [Glass Coast batch example](../docs/editor-transfers.md#fit-a-crowded-print-sheet) explains the tradeoff. Inspect the result, including leader lines, source pins and any remaining omissions. A placement warning is retained as `data-placement-review` on the editable groups.
+
 [svg.cjs](svg.cjs) writes an SVG string in Node without requiring a browser or graphics package. Supply the same world and art objects as the reader. Each world layer becomes a named Inkscape layer. Geometry stays editable even when a feature has no click target in the browser.
 
 ```js
