@@ -15,6 +15,7 @@ docs/editor-channels.md
 docs/editor-linked.md
 docs/editor-network.md
 docs/editor-rebase.md
+docs/editor-registration.md
 docs/editor-tiles.md
 docs/editor.md
 docs/geojson.md
@@ -25,11 +26,15 @@ docs/redirects.md
 docs/releasing.md
 docs/rivers.md
 docs/thematic.md
+editor/accuracy-view.js
+editor/accuracy.js
 editor/app.js
+editor/banks.js
 editor/board.js
 editor/channels.js
 editor/coast-pair.js
 editor/controls.js
+editor/counterpart.js
 editor/engine.js
 editor/export.js
 editor/ground.js
@@ -45,6 +50,7 @@ editor/linked.js
 editor/model.js
 editor/network.js
 editor/project.js
+editor/registration.js
 editor/stamps.js
 editor/style.css
 examples/bell-island/map.json
@@ -99,6 +105,7 @@ tests/editor-linked.test.cjs
 tests/editor-network.test.cjs
 tests/editor-project.test.cjs
 tests/editor-rebase.test.cjs
+tests/editor-registration.test.cjs
 tests/editor-tiles.test.cjs
 tests/editor.test.cjs
 tests/engine.test.cjs

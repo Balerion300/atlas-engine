@@ -14,6 +14,8 @@ Make an illustrated map that readers can explore in a browser and artists can ed
 
 **Edit two charts side by side.** Open [editor/linked.html](editor/linked.html) from the extracted source. Move Spire Hill on the Glass Coast and watch the Pilot’s Chart update. Shift only the drawing to clear a road, compare journeys and check the shield on each date. The [linked map walkthrough](docs/editor-linked.md) covers your own map pair, reviewed changes, rollback and rebuilding both charts.
 
+**Place a new castle on both charts.** Add Shinglewatch to the Glass Coast. Nearby shared landmarks suggest a position on the Pilot’s Chart. Drag it, confirm it or keep the castle on just one chart. Use **Review → Placement accuracy** to [test the estimates](docs/editor-registration.md) against the towns you already know.
+
 Try [continuous riverbanks](docs/rivers.md) on Lantern Brook, [check surveyed distances](docs/placement.md) and [frame neighbouring places together](docs/authoring.md#check-the-harbour-approach). You can also [preserve old place links](docs/redirects.md) and [build a reader without the print sheet](docs/reader-only.md). Use a checkout of `main` for these examples. The 0.1.0 downloads predate these changes.
 
 Open **Layers → Market wards** and change the date to see Spire Hill change hands. Choose **Pilot’s chart** during the harbour survey to explore new soundings. [Design your own layers](docs/thematic.md), [bring a GeoJSON survey](docs/geojson.md) or [open the companion Symbol Editor](https://github.com/Balerion300/atlas-symbol-editor) to build a castle, draw a street plan and save reusable parts.

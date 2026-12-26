@@ -4,6 +4,8 @@ To work visually, start with the [Map Editor](editor.md). Its saved `map.json` w
 
 If you have both a regional sheet and an overview, [register the pair](editor-linked.md) and try the two Glass Coast surveys. You can edit shared places, compare [journeys](editor-network.md), trace [channels](editor-channels.md) over [high-resolution tiles](editor-tiles.md) and [carry reviewed corrections forward](editor-rebase.md) when a survey changes.
 
+Use **Review → Placement accuracy** to [check automatic estimates](editor-registration.md) against confirmed landmarks. Spread your control points across the area and check the largest misses before adding new sites.
+
 Start with two known places and one route between them. Once the positions, route length and printed labels agree, you have a useful baseline for adding more detail. You can change the drawings at any point without moving a single stop.
 
 ## Start with an existing image

@@ -5,8 +5,10 @@ const fs=require('node:fs'),path=require('node:path');
 const linked=require('../src/linked.cjs'),compile=require('../src/build.cjs').compile;
 const {tileRange}=require('../src/renderer.js');
 const demo=require('../editor/coast-pair.js');
+const accuracy=require('../editor/accuracy.js');
 const usage='node scripts/linked.cjs init <folder>\n'+
  'node scripts/linked.cjs open <folder>\n'+
+ 'node scripts/linked.cjs accuracy [folder [new-report.html [date [gap]]]]\n'+
  'node scripts/linked.cjs review <folder> <proposal.edits.json> [review-code]\n'+
  'node scripts/linked.cjs rollback <folder> [review-code]\n'+
  'node scripts/linked.cjs rebase <folder> [review-code]\n'+
@@ -102,6 +104,18 @@ function build(dir,reg,out){
 }
 function main(args){
  const [action,folder,other,code]=args;
+ if(action==='accuracy'){
+  need(args.length<=5,usage);
+  const project=folder?session(path.resolve(folder)).applied:new (require('../editor/project.js'))(demo());
+  const report=accuracy.measure(project,{era:code,gap:args[4]==null?25:Number(args[4])});
+  console.log(accuracy.text(report));
+  if(other){
+   need(/\.html$/i.test(other)&&!stat(other),'Choose a new .html file for the private survey report.');
+   fs.writeFileSync(other,accuracy.html(report),{flag:'wx',mode:0o600});
+   console.log('Private report saved to '+path.resolve(other))
+  }
+  return
+ }
  need(folder&&['open','init','review','rollback','build','rebase'].includes(action),usage);
  const dir=path.resolve(folder);
  if(action==='init')init(dir);

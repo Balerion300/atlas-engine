@@ -18,6 +18,26 @@ function sandbox(t){
  });
  return root
 }
+test('accuracy command reports on installed Glass Coast pins without writing to either map',t=>{
+ const root=sandbox(t),dir=path.join(root,'charts'),file=path.join(root,'report.html');
+ cli.init(dir);
+ const original=cli.session(dir),key=digest(original.applied.packs());
+ const names=fs.readdirSync(dir);
+ cli.main(['accuracy']);
+ cli.main(['accuracy',dir,file,'charter','12.5']);
+ const html=fs.readFileSync(file,'utf8');
+ assert(html.includes('Placement accuracy'));
+ assert(!html.includes('overrides.json')&&!html.includes('data:image')&&!html.includes('<svg'));
+ const data=JSON.parse(html.match(/<script id="survey" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(data.era,'charter');
+ assert.deepEqual(data.runs.map(r=>[r.side,r.gap,r.summary.n]),[[0,0,4],[0,12.5,4],[1,0,4],[1,12.5,4]]);
+ assert.throws(()=>cli.main(['accuracy',dir,file]),/new .html/);
+ assert.throws(()=>cli.main(['accuracy',dir,path.join(root,'more.html'),'charter','0']),/positive gap/);
+ assert.throws(()=>cli.main(['accuracy',dir,file,'unknown']),/date/);
+ assert.deepEqual(fs.readdirSync(dir),names);
+ assert.equal(digest(cli.session(dir).applied.packs()),key);
+ assert.equal(html,fs.readFileSync(file,'utf8'))
+});
 test('local pair builder accepts a sample change, rebuilds both volumes and restores original charts',t=>{
  const root=sandbox(t),dir=path.join(root,'two maps');
  cli.init(dir);const original=cli.session(dir);
@@ -139,9 +159,25 @@ test('linked editor moves pins and drawings independently, honours dates, saves,
  await p.locator('#map-0').click({position:{x:140,y:190}});
  assert.equal((await saved()).edits.at(-1).type,'add');
  assert.equal((await saved()).edits.at(-1).key,'castle');
+ await p.getByText('Suggested position',{exact:true}).waitFor();
+ assert.equal(await p.evaluate(()=>linkedAtlas.project.point(1,linkedAtlas.state.id)),undefined);
+ await button('Skip').click();
+ assert.equal((await saved()).edits.at(-1).type,'add');
  await button('Place on The Pilot’s Chart').click();
+ const aim=await p.evaluate(()=>linkedAtlas.state.pairing.point);
+ const pin=await p.evaluate(()=>linkedAtlas.boards[1].screen(linkedAtlas.state.pairing.point));
+ await drag(1,pin,[pin[0]+28,pin[1]+13]);
+ await button('Reset estimate').click();
+ assert.deepEqual(await p.evaluate(()=>linkedAtlas.state.pairing.point),aim);
  await p.locator('#map-1').click({position:{x:160,y:203}});
+ assert.equal((await saved()).edits.at(-1).type,'add');
+ const revised=await p.evaluate(()=>linkedAtlas.state.pairing.point);
+ assert.notDeepEqual(aim,revised);
+ await button('Place here').click();
  assert.equal((await saved()).edits.at(-1).type,'pair');
+ assert.deepEqual((await saved()).edits.at(-1).point,revised);
+ assert.match((await saved()).edits.at(-1).reason,/Adjusted/);
+ await click('undo');assert.equal((await saved()).edits.at(-1).type,'add');await click('redo');
  await click('tool-measure');
  assert.equal(await p.locator('#controls .reading strong').count(),2);
  assert.match(await p.locator('#controls').textContent(),/mi\/day/);

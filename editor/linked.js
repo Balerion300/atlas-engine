@@ -81,6 +81,7 @@ const linkedAtlas=(()=>{
  const dateName=i=>map(i).world.eraNames?.[era(i)]||era(i);
  const active=()=>boards[state.side];
  function focus(id=state.id,initial=false){
+  if(state.pairing){ui.centreProposed();return}
   for(const [i,b] of boards.entries()){
    const p=project.point(i,id)||map(i).world.labels.find(q=>q.id===id);
    if(!p||i!==state.side&&!project.links.has(id))continue;
@@ -91,7 +92,7 @@ const linkedAtlas=(()=>{
  }
  function updateSelection(){
   for(const [i,v] of views.entries()){
-   v.selected=!['select','place','label','pan'].includes(state.tool)||i!==state.side&&!linked()?null:
+   v.selected=state.pairing?(i===state.pairing.from?state.id:null):!['select','place','label','pan'].includes(state.tool)||i!==state.side&&!linked()?null:
     (!place(i)||resolved(i))&&map(i).byId(state.id)?state.id:null;
    v.tool=state.tool==='select'?'select':'pan';v.hover=null;v.trail=null;v.handle=-1;v.path=[];
    if(state.tool==='terrain'&&i===state.side){
@@ -124,6 +125,7 @@ const linkedAtlas=(()=>{
   }
  }
  function choose(id,side=state.side,centre=true,open=true){
+  if(state.pairing)ui.dropPair();
   setSide(side,false);state.id=id;state.tool='select';state.open=null;
   state.pairing=null;state.points=[];state.route=null;state.vertex=-1;
   if(centre)focus(id);
@@ -132,6 +134,7 @@ const linkedAtlas=(()=>{
  }
  function tool(name,open=true){
   if(state.points.length&&state.tool!==name)throw Error('Finish or cancel the current drawing before switching tools.');
+  if(state.pairing&&name!=='place')ui.dropPair();
   const before=state.tool;state.tool=name;state.open=null;
   if(name!==before){
    state.mode='edit';state.route=null;state.vertex=-1;state.pairing=null;
@@ -141,7 +144,7 @@ const linkedAtlas=(()=>{
   if(open)collapse(name==='pan'||(mobile()&&name==='select'));
   refresh()
  }
- function cancel(){state.points=[];state.route=null;state.vertex=-1;state.pairing=null;state.mode='edit';tool('select',false)}
+ function cancel(){if(state.pairing)ui.dropPair();state.points=[];state.route=null;state.vertex=-1;state.mode='edit';tool('select',false)}
  function persist(){
   try{
    if(project.edits.length)localStorage.setItem(sessionKey,JSON.stringify(project.document()));
@@ -164,6 +167,9 @@ const linkedAtlas=(()=>{
    activeButton.setAttribute('aria-current',i===state.side?'true':'false')
   }
   for(const [id] of catalog)$('tool-'+id).setAttribute('aria-pressed',state.tool===id);
+  document.body.classList.toggle('pairing',!!state.pairing);
+  $('strip').classList.remove('caution');
+  $('cancel').textContent=state.pairing?'Skip':'Cancel';
   $('cancel').hidden=!state.points.length&&!state.pairing&&state.mode!=='draw';
   $('finish').hidden=!state.points.length;
   $('finish').disabled=state.points.length<(state.tool==='terrain'?3:2);
@@ -174,12 +180,12 @@ const linkedAtlas=(()=>{
   }
   ui.recalculate();updateSelection();
   const prior=$('controls').scrollTop;
-  $('context').textContent=sideName(state.side)+' · '+(catalog.find(([id])=>id===state.tool)?.[1]||'Inspector');
+  $('context').textContent=sideName(state.side)+' · '+(state.pairing?'Match site':catalog.find(([id])=>id===state.tool)?.[1]||'Inspector');
   $('controls').replaceChildren(...ui.controls());
   if(!reset&&state.last===state.tool+'-'+state.side+'-'+state.id)$('controls').scrollTop=prior;
   state.last=state.tool+'-'+state.side+'-'+state.id;
   const n=project.report.at(-1);
-  status(n?n.name+' · '+(n.changes.length===2?'Both maps':sideName(n.changes[0].side))+' · '+count+' pending':
+  status(state.pairing?state.pairing.name+' · Awaiting placement on '+sideName(state.side):n?n.name+' · '+(n.changes.length===2?'Both maps':sideName(n.changes[0].side))+' · '+count+' pending':
    project.links.size+' linked places · Changes stay local')
  }
  function apply(op,after){
@@ -193,6 +199,7 @@ const linkedAtlas=(()=>{
  function history(redo){
   if(state.points.length&&!redo){state.points.pop();refresh();return}
   if(redo?project.redo():project.undo()){
+   if(state.pairing)ui.dropPair();
    if(state.mode!=='channel')state.mode='edit';
    state.pairing=null;state.points=[];persist();refresh(true)
   }
@@ -202,11 +209,21 @@ const linkedAtlas=(()=>{
   a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),12000)
  }
  function save(){
+  if(state.pairing)throw Error('Choose Place here or Skip before saving.');
   if(!project.edits.length)throw Error('Make a change first.');
   if(state.points.length)throw Error('Finish or cancel the open drawing before saving.');
   project.check();
   const json=project.json();AtlasProject.parse(json);
   download(config.id+'.edits.json',json);toast('Downloaded edits for both maps. The originals are unchanged.')
+ }
+ function accuracy(date){
+  const data=AtlasAccuracy.measure(project,{era:date});
+  const frame=node('iframe');frame.title='Placement accuracy';
+  frame.setAttribute('sandbox','allow-scripts allow-downloads');
+  frame.srcdoc=AtlasAccuracy.html(data);
+  modal('Test shared pins · '+date,[frame],[
+   btn('Back to review',()=>report(),'border'),btn('Return to editing',close,'primary')
+  ],true)
  }
  function report(candidate=project,loading=false){
   const content=node('div','stack');
@@ -214,7 +231,16 @@ const linkedAtlas=(()=>{
   const count=candidate.edits.length;
   const checks=btn('Check both maps',()=>{candidate.check();toast('Both maps and their dated journeys compiled.')},'border','check');
   const buttons=[checks];
+  if(!loading&&state.pairing)content.append(msg('The proposed position is still a preview. Choose Place here or Skip on the map before saving.','reading warning'));
   content.append(msg((config.review||'Save edits downloads a proposal. Review it with the local project builder to make the changes permanent.'),'reading'));
+  const dates=AtlasAccuracy.dates(candidate);
+  if(!loading&&dates.length){
+   const current=dates.includes(era())?era():dates[0];
+   const choices=select('Test date',dates.map(e=>[e,map().world.eraNames?.[e]||e]),current);
+   const review=btn('Placement accuracy',()=>accuracy(choices.value),'border','find');
+   content.append(row(review,dates.length>1?choices:null),
+    msg('Hide each shared pin in turn and check where the editor would place it. Includes confirmed links in this draft.'))
+  }
   if(!count)content.append(msg('No changes yet. Select a site, move it and return here to compare both charts.'));
   for(const [index,line] of candidate.report.entries()){
    const row=node('section','log');
@@ -235,7 +261,7 @@ const linkedAtlas=(()=>{
   }else if(count){
    buttons.push(btn('Discard draft',()=>modal('Discard this local draft?',[msg('All pending changes on both maps will be removed. Downloaded files and approved revisions are kept.')],
     [btn('Keep editing',close,'border'),btn('Discard changes',()=>{project.load({...project.document(),edits:[]});persist();close();cancel();refresh(true)},'red border')]),'red'));
-   buttons.push(btn('Save edits',()=>save(),'primary','save'))
+   if(!state.pairing)buttons.push(btn('Save edits',()=>save(),'primary','save'))
   }
   modal((loading?'Open edits':'Review edits')+' · '+count,panels,buttons)
  }
@@ -290,7 +316,9 @@ const linkedAtlas=(()=>{
    ['Move a site','Drag its mark or type coordinates. Linked moves shift each pin by the same ground distance from its own surveyed position. Check both drawings. Turn off Both maps for a correction on just one chart.'],
    ['Move an illustration','Choose Drawing instead of Site. Its local offset and size leave geography and journey distances alone. Date-specific fields, shields and artwork only cross charts when the dates agree.'],
    ['Draw and travel','Choose Road or River and pick a path. Drag a bend, click a segment to add a handle or choose New. Use Journey to compare travel on both charts. Recorded landings are independent of nearby sites.'],
-   ['Add detail','Choose Place, Terrain or Label. New features belong to the active map. To link a new site, select it and place its counterpart explicitly on the other chart.'],
+   ['Match a new place','Add a site on a shared date. The other chart shows a translucent suggestion when the landmarks support an estimate. Drag it or click to adjust. Place here confirms the pin. Skip keeps just the first site. You can try again from Select.'],
+   ['Check the ground','An estimate can land beyond a shoreline or across a river. Check the banks and nearby landmarks before accepting. A site with no shared date stays on its original chart. Terrain and labels remain independent.'],
+   ['Test the fit','Choose Review, then Placement accuracy. Compare the existing pin with the estimate. Hide nearby landmarks to see how the fit behaves away from known places. The test leaves both charts unchanged.'],
    ['Save and review',config.review||'Save edits downloads just the proposed operations. Open edits replays a file on the same base. The local project builder accepts reviewed proposals and keeps one rollback.'],
    ['Keyboard','F finds a place. Escape cancels a stroke. Enter finishes a path. Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+S saves. Use the controls panel for precise positions.']
   ])wrap.append(node('h3','',name),msg(text,''));
@@ -341,6 +369,10 @@ const linkedAtlas=(()=>{
   }
  }
  function start(){
+  if(!ui.propose||!$('pinWarning')||typeof AtlasAccuracy==='undefined'){
+   const message='This launcher needs to be refreshed. Run the linked project’s open command, then reload this page. Your saved draft is unchanged.';
+   status(message);$('sheets').replaceChildren(block(msg(message,'reading warning')));return
+  }
   $('projectName').textContent=config.title;document.title=config.title+' · Linked maps';
   collapse(mobile());
   try{

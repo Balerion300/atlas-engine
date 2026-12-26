@@ -2,6 +2,10 @@
 
 Open [editor/linked.html](../editor/linked.html) in the extracted engine folder. You can also choose **Linked maps** from the [single Map Editor](editor.md). The left sheet shows the Glass Coast survey and the right sheet shows the same four places on the Pilot’s Chart. Both run locally. Use a recent browser and keep the editor folder together.
 
+## Add a castle to both charts
+
+Try [placing Shinglewatch](editor-registration.md). Choose **Place** on the Glass Coast and click the new site. Check the suggested pin on the Pilot’s Chart, drag to correct its position, then choose **Place here** or **Skip**. Use **Review → Placement accuracy** to try the same estimator on known places.
+
 ## Try a correction
 
 1. **Move site** is selected at Spire Hill. Enter X 357 and Y 244, then choose **Apply**. The first pin goes from (340, 252) to (357, 244). On the Pilot’s Chart it moves from (343, 246) to (360, 238). Look at the bends in Ridge road. Each chart retains its own survey.
@@ -21,11 +25,11 @@ Open [editor/linked.html](../editor/linked.html) in the extracted engine folder.
 | Move a site | All dates on the active chart. **Move site on both maps** also transfers the displacement to a registered counterpart when both maps have a scale. |
 | Move or resize a drawing | The active chart alone. Travel still uses the pin. |
 | Change details, drawing or shield | The displayed date. A paired edit requires the same stable place ID and era on both charts. Only the fields you change are copied. |
-| Add a site | Choose its date and exact point. Select it, choose **Place on** the other chart and click the confirmed counterpart there. That creates a link on the shared date. |
+| Add a site | Choose the first point. If there is a supported match, check the suggestion on the other chart. **Place here** confirms a link on the shared date. **Skip** retains just the first point. **Place on** lets you try again or choose a point manually. |
 | Edit a road or navigable reach | Use **Edit on both maps** where offered. Each network retains its stop order and own sampling. New paths start on one chart. |
 | Edit a non-navigable channel, lettering, relief, area or layer | The active chart. Terrain brush marks span dates. A grid or background-preview toggle only affects your workspace. |
 
-A shared move multiplies the X and Y displacement by the ratio of the two `milesPerUnit` values. This suits two aligned, north-up surveys with local differences. Check the result on each sheet, especially near shores and mountain passes. For rotated charts, distorted projections or independent new surveys, turn off the shared move and position each pin separately. Linking a new place always requires the second point.
+A shared move multiplies the X and Y displacement by the ratio of the two `milesPerUnit` values. This suits two aligned, north-up surveys with local differences. Check the result on each sheet, especially near shores and mountain passes. For rotated charts, distorted projections or independent new surveys, turn off the shared move and position each pin separately. [New links](editor-registration.md) use nearby landmark pairs for the initial estimate. Once confirmed, each pin retains its own position.
 
 The **Drawing** picker offers the current art pack, the Glass Coast kit and validated [Symbol Editor](https://github.com/Balerion300/atlas-symbol-editor) JSON. An adapter may provide an additional local shelf. A new picture in a proposal carries its editable drawing. Treat proposals and generated editor pages as private working files.
 

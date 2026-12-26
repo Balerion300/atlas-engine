@@ -64,13 +64,11 @@
     sections.push(append(node('div','reading'),node('strong','',sideName(other)+' · '+pairText(xy(q))),
      node('small','',counterpart()?'Same ground distance from its own pin. All dates.':'The other date does not show this site. Its geographical position still changes.')))
    }else if(!linked()&&!q){
-    const from=S.side;
-    sections.push(msg('This site has no counterpart. You choose where it belongs.'),
-     btn('Place on '+sideName(other),()=>{
-      if(!map(other).world.eras.includes(era(from)))issue('Choose a date that exists on both charts.');
-      views[other].era=era(from);
-      S.pairing={id:S.id,from,era:era(from)};S.side=other;S.tool='place';S.newName=p.name;S.newKey=null;S.newDate=era(from);refresh();if(mobile())collapse(true)
-     },'border wide','place'))
+    const from=S.side,date=ui.sharedDate(from,S.id);
+    if(!date)sections.push(msg('This site has no date in common with '+sideName(other)+'.'));
+    else if(map(other).ids.has(S.id))sections.push(msg('This ID belongs to another feature on the second chart.'));
+    else sections.push(msg('Check a suggested position or choose the point yourself.'),
+     btn('Place on '+sideName(other),()=>{if(ui.propose(from,S.id))refresh()},'border wide','place'))
    }else sections.push(msg('Only the site on this chart moves. All dates.'))
   }
   return block(...sections)
@@ -380,9 +378,8 @@
    S.newDate,v=>S.newDate=v))
  }
  function placePanel(){
-  setHint('Click the map to set the pin. The other chart is unchanged until you place a counterpart.');
-  if(S.pairing)return [block(heading(S.newName),msg('Click the confirmed location on '+sideName(S.side)+'. Only the shared date is added.','reading'),
-   btn('Cancel link',cancel,'border wide'))];
+  if(S.pairing)return ui.pairDetails();
+  setHint('Click to place the site. Check the suggested position on the other chart when available.');
   const name=field('New place name',S.newName);
   name.placeholder='Site name';name.oninput=()=>S.newName=name.value;
   const kind=select('Type',['castle','town','city','village','port','tower','fort','ruin','landmark'],S.kind,v=>{
@@ -391,7 +388,7 @@
   const image=S.newArt||map().art.symbols[S.newKey],button=drawingPreview(image,image?'Change drawing':'Choose a drawing',()=>palette('place'));
   return [block(heading('New place'),label('Name',name),label('Type',kind),dates(),append(node('div','pictures'),button),
    btn('Place on map',()=>{if(!S.newName.trim()){name.focus();return}if(mobile())collapse(true);active().overlay.focus()},'wide primary','place')),
-   block(msg('Choose the exact point. A second pin requires a separate click on the other chart.','reading'))]
+   block(msg('On a shared date, nearby landmarks can suggest a matching position on the other map. You decide whether to place it.','reading'))]
  }
  function labelPanel(existing){
   setHint(existing?'Drag the label to move it.':'Click to put lettering on this chart.');
@@ -409,14 +406,15 @@
  function addAt(point){
   const name=S.newName.trim(),side=S.side;
   if(!name){collapse(false);issue('Enter a name before placing it on the map.')}
-  const id=S.pairing?.id||candidateId(name);
-  const op=S.pairing?{type:'pair',side,id,point,era:S.pairing.era}:
-   S.tool==='label'?{type:'label',side,id,name,point,size:S.labelSize??18}:
+  if(S.pairing){ui.moveProposed(point);return}
+  const id=candidateId(name);
+  const op=S.tool==='label'?{type:'label',side,id,name,point,size:S.labelSize??18}:
    {type:'add',side,id,name,point,era:S.newDate,kind:S.kind,...S.newKey?{key:S.newKey}: {},...S.newKey&&S.newArt?{artwork:S.newArt}:{}};
   apply(op,()=>{
    if(op.era&&op.era!=='*')views[side].era=op.era;
    S.pairing=null;S.id=id;S.tool='select';S.newName='';S.newKey=null;S.newArt=null;
-   S.dragMode='move'
+   S.dragMode='move';
+   if(op.type==='add')ui.propose(side,id,true)
   })
  }
  function calculate(w,mode,year,ids){

@@ -14,6 +14,7 @@
  }
  function overlay(i,c){
   const b=boards[i],v=views[i];
+  if(S.pairing){ui.paintProposed(i,c,gesture?.type==='guess'?gesture.to:null);return}
   if(S.tool==='measure'){
    for(const line of ui.results[i]?.lines||[]){
     const q=line.map(p=>b.screen(p));
@@ -124,8 +125,14 @@
    }
    const g=gesture={side:i,start,center:b.center.slice(),type:'pan',pointer:e.pointerId};
    if(space||e.button===1||S.tool==='pan'||S.tool==='measure'||S.tool==='layers')return;
+   if(S.pairing){
+    if(S.side!==i)return;
+    if(ui.hitProposed(i,start)){
+     g.type='guess';g.before=S.pairing.point;el.style.cursor='grabbing'
+    }else if(AtlasBoard.inside(b.world(start),map(i).world.bounds))g.type='click';
+    return
+   }
    if(S.tool!=='select'&&!AtlasBoard.inside(b.world(start),map(i).world.bounds))return;
-   if(S.pairing&&S.side!==i){toast('Choose the counterpart on '+sideName(S.side)+'.');return}
    if(S.side!==i&&['place','label','terrain'].includes(S.tool)){
     toast('Select the '+sideName(i)+' title first to draw here.');return
    }
@@ -170,6 +177,7 @@
    if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);
    $('coords').textContent=sideName(i)+' · '+b.world(p).map(round).join(', ');
    if(!g){
+    if(S.pairing){el.style.cursor=ui.hitProposed(i,p)?'grab':S.side===i?'crosshair':'grab';return}
     if(i===S.side&&(S.tool==='terrain'||S.tool==='label'||S.tool==='place'||ui.isPath()&&S.mode==='draw')){
      v.hover=target(i,p);b.draw(true);el.style.cursor='crosshair'
     }else if(S.tool==='select'){
@@ -197,6 +205,8 @@
    }else if(g.type==='shape'){
     g.nodes[g.index]=target(i,p).point;
     v.hover={point:g.nodes[g.index]};b.draw(true)
+   }else if(g.type==='guess'){
+    g.to=b.clip(g.before.map((v,j)=>v+delta[j]/b.scale));b.draw(true)
    }else if(g.type==='offset'){
     g.to=g.before.map((v,j)=>round(v+delta[j]));previewPin(g)
    }else if(g.type==='pin'||g.type==='text'){
@@ -220,6 +230,8 @@
      if(!S.points.length||ink.distance(S.points.at(-1).point,q.point)>1e-5)S.points.push(q);
      refresh()
     }
+   }else if(g.type==='guess'){
+    if(g.to&&S.pairing)ui.moveProposed(g.to)
    }else if(['pin','offset'].includes(g.type)){
     if(g.to&&ink.distance(g.to,g.before)>.00001)apply(ui.moveEdit(i,g.id,g.to,g.type==='offset'));
     else{

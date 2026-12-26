@@ -41,7 +41,11 @@
 <main>
  <div class="workspace">
   <div id="sheets"></div>
-  <div id="strip"><span id="hint"></span><button id="cancel" hidden>Cancel</button><button class="primary" id="finish" data-icon="check" hidden>Finish</button></div>
+  <div id="strip"><span id="hint" role="status"></span><span id="pinWarning" role="status"></span>
+   <button id="pinDetails" class="border" aria-label="Placement details">Details</button>
+   <button class="primary" id="usePin">Place here</button>
+   <button id="cancel" hidden>Cancel</button><button class="primary" id="finish" data-icon="check" hidden>Finish</button>
+  </div>
  </div>
  <aside id="panel" aria-label="Editing controls">
   <div class="panel-top"><span id="context"></span><button id="closePanel" aria-label="Close controls" data-icon="close"></button></div>
@@ -68,11 +72,16 @@
 <script src="channels.js"></script>
 <script src="ground.js"></script>
 <script src="project.js"></script>
+<script src="registration.js"></script>
+<script src="banks.js"></script>
+<script src="accuracy-view.js"></script>
+<script src="accuracy.js"></script>
 <script src="coast-pair.js"></script>
 <script src="icons.js"></script>
 <script src="export.js"></script>
 <script src="linked.js"></script>
 <script src="linked-tools.js"></script>
+<script src="counterpart.js"></script>
 <script src="linked-input.js"></script>
 </body>
 </html>

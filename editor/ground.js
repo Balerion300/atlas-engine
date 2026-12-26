@@ -16,10 +16,15 @@ const AtlasGround=(()=>{
   return inRing
  }
  const layer=(map,id)=>map.layers.find(l=>l.id===id);
- const shapes=(m,id)=>layer(m,id)?.features?.filter(q=>q.closed&&q.points).map(q=>q.points)||[];
- function rings(m,t){
-  const land=[...(t?.land||[]),...shapes(m,t?.landLayer),...shapes(m,m.editor.ground?.land)];
-  const lakes=[...(t?.lakes||[]),...shapes(m,m.editor.ground?.lake)];
+ function rings(m,t,era){
+  const dated=f=>!era||!f?.available||f.available.includes(era);
+  const shapes=id=>{
+   const l=layer(m,id);
+   if(!l||!dated(l))return [];
+   return l.features.filter(q=>q.closed&&q.points&&dated(q)&&(!era||!q.transform)).map(q=>q.points)
+  };
+  const land=[...(t?.land||[]),...shapes(t?.landLayer),...shapes(m.editor.ground?.land)];
+  const lakes=[...(t?.lakes||[]),...shapes(m.editor.ground?.lake)];
   return {land,lakes}
  }
  function contains(m,t,point){
@@ -136,6 +141,6 @@ const AtlasGround=(()=>{
    }
   }
  }
- return {checks,contains,mask,prepare,refresh,validate}
+ return {checks,inside,rings,contains,mask,prepare,refresh,validate}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=AtlasGround;

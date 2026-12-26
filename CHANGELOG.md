@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Estimate a new site’s position](docs/editor-registration.md) from nearby places on a linked chart. Check the provisional pin, inspect shore and river warnings, and adjust or skip it. The editor and command line can test existing shared pins one at a time and export a local comparison.
+
 - [Edit two charts side by side](docs/editor-linked.md) with the Glass Coast and the Pilot’s Chart. Link confirmed pins, adjust drawings independently, check dated details and shields, and compare journeys in both surveys. Review, approve, restore and rebase local proposals with the paired project builder.
 - Share the reader’s [tile cache](docs/editor-tiles.md) with the editor, replace individual cells, clip painted relief to land, and preserve the route through a clipped tunnel. Edit [roads and navigable reaches](docs/editor-network.md) or [ordinary channels](docs/editor-channels.md) with connected control points.
 
