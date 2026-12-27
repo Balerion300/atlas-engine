@@ -46,6 +46,34 @@
   for(const v of [x,y])v.onkeydown=e=>{if(e.key==='Enter')submit.click()};
   return buttons
  }
+ function anchorPanel(p){
+  const [x,y]=(p.anchor||map().art.symbols[p.icon]?.anchor||[.5,1]).map((v,i)=>{
+   const f=numeric(i?'Anchor from top (%)':'Anchor from left (%)',Number((v*100).toFixed(6)));
+   f.min='0';f.max='100';return f
+  });
+  const presets=[['','Custom point']];
+  for(const [j,h] of ['Top','Middle','Bottom'].entries())for(const [i,w] of ['left','centre','right'].entries())
+   presets.push([[i*50,j*50].join(','),h+' '+w]);
+  const key=()=>[x.value,y.value].join(',');
+  const preset=select('Anchor point',presets,'',v=>{
+   if(v)[x.value,y.value]=v.split(',')
+  });
+  const reflect=()=>{preset.value=presets.some(([k])=>k===key())?key():''};
+  x.oninput=y.oninput=reflect;reflect();
+  const scope=select('Anchor date',[[era(),'This date · '+dateName(S.side)],['*','All dates on this chart']],era());
+  const submit=anchor=>{
+   S.open='anchor';
+   apply({type:'anchor',side:S.side,id:S.id,era:scope.value,anchor})
+  };
+  const set=btn('Set anchor',()=>submit([x.valueAsNumber/100,y.valueAsNumber/100]),'primary');
+  for(const el of [x,y])el.onkeydown=e=>{if(e.key==='Enter')set.click()};
+  return fold('Drawing anchor',[
+   msg('Choose where the pin touches the drawing as it scales. Left anchors put the picture to the right of the pin. Pixel offsets still apply.'),
+   label('Anchor point',preset),equal(label('From left (%)',x),label('From top (%)',y)),
+   label('Apply to',scope),msg('Choosing all dates replaces dated anchors on this chart. Reset restores the inherited position.'),
+   equal(set,btn('Reset anchor',()=>submit(null),'border'))
+  ],'anchor')
+ }
  function pinPanel(p){
   const drawing=S.dragMode==='offset',pos=drawing?p.offset||[0,0]:xy(p);
   const scope=canMove();
@@ -56,7 +84,7 @@
    const group=equal(label('Size in pixels',size),btn('Set size',()=>apply({side:S.side,id:S.id,type:'size',size:size.valueAsNumber}),'border'));
    group.style.alignItems='end';
    sections.push(group,btn('Return drawing to its pin',()=>apply(moveEdit(S.side,S.id,[0,0],true)),'wide border','undo'),
-    msg('Drawing offsets and size affect this chart only. Journeys use the original pin.'))
+    msg('Drawing adjustments affect this chart only. Journeys use the original pin.'),anchorPanel(p))
   }else{
    if(scope)sections.push(check('Move site on both maps',S.moveBoth,v=>{S.moveBoth=v;refresh()}));
    const other=1-S.side,q=place(other);

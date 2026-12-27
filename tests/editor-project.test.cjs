@@ -47,6 +47,33 @@ test('paired moves preserve survey differences, scale, attached roads and the tw
  assert.equal(state(p),before);assert.equal(digest(config),source)
 });
 
+test('a drawing can grow away from the bank at any scale without moving either pin or any road',()=>{
+ const config=coastPair(),source=config.maps[0].world.places.find(p=>p.id===hill);
+ source.anchor=[.92,.1];source.offset=[1,-4];
+ const p=new Project(config),before=state(p),other=digest(p.maps[1].pack()),distances=p.maps.map(distance);
+ const edit={type:'anchor',side:0,id:hill,era:'survey',anchor:[.05,.95]};
+ for(const change of [{anchor:[-1,0]},{anchor:[0,1.1]},{anchor:[1]},{anchor:['1',0]},{anchor:[.5,NaN]},
+  {anchor:undefined},{pair:true},{era:'missing'},{id:'missing'}]){
+  assert.throws(()=>p.apply({...edit,...change}));assert.equal(state(p),before)
+ }
+ p.apply(edit);
+ assert.deepEqual(p.resolve(0,hill,'survey').anchor,[.05,.95]);
+ assert.deepEqual(p.resolve(0,hill,'charter').anchor,source.anchor);
+ assert.deepEqual(p.resolve(0,hill,'survey').offset,[1,-4]);
+ assert.deepEqual(p.maps.map(distance),distances);assert.deepEqual(xy(p,0),[340,252]);
+ roundTrip(p);
+ p.apply({...edit,anchor:null});assert.deepEqual(p.resolve(0,hill,'survey').anchor,source.anchor);
+ assert(p.undo());assert(p.redo());assert(p.undo());
+ const result=p.apply({...edit,era:'*',anchor:[0,1]});
+ assert.match(result.changes[0].text,/replaces 1 dated/);
+ for(const era of ['charter','survey'])assert.deepEqual(p.resolve(0,hill,era).anchor,[0,1]);
+ assert.equal(p.point(0,hill).dates.survey.anchor,undefined);
+ assert.equal(digest(p.maps[1].pack()),other);roundTrip(p);
+ p.apply({...edit,era:'*',anchor:null});assert.equal(p.resolve(0,hill,'charter').anchor,undefined);
+ assert.deepEqual(source.anchor,[.92,.1]);roundTrip(p);
+ while(p.edits.length)assert(p.undo());assert.equal(state(p),before)
+});
+
 test('a refusal by the second chart preserves both charts, review notes and redo',()=>{
  const config=coastPair();
  config.maps[1].world.places.find(q=>q.id===hill).available=['charter'];

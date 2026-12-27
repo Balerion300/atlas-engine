@@ -171,6 +171,22 @@ test('linked editor moves pins and drawings independently, honours dates, saves,
  assert.equal((await saved()).edits[1].type,'offset');
  assert.deepEqual(await p.evaluate(()=>linkedAtlas.project.maps.map(m=>m.world.roads['Ridge road'])),afterMove);
  await click('undo');assert.deepEqual(await saved(),moved);await click('redo');
+ await p.getByText('Drawing anchor',{exact:true}).click();
+ await p.getByLabel('Anchor point',{exact:true}).selectOption('0,100');
+ await p.getByLabel('Anchor from top (%)',{exact:true}).fill('90');
+ await button('Set anchor').click();await ready();
+ assert.deepEqual((await saved()).edits.at(-1),{type:'anchor',side:0,id:'spire-hill',era:'survey',anchor:[0,.9]});
+ for(const z of [1.35,2.4]){
+  await p.evaluate(z=>linkedAtlas.boards[0].zoomAt(z),z);
+  await p.waitForFunction(()=>{
+   const a=linkedAtlas,b=a.boards[0],m=b.layout.marks.find(t=>t.p.id===a.state.id);
+   return m?.main&&Math.abs(m.main[0]-m.x)<.001&&Math.abs(m.main[1]+m.main[3]*.9-m.y)<.001
+  });
+ }
+ assert.deepEqual(await p.evaluate(()=>linkedAtlas.project.maps.map(m=>m.world.roads['Ridge road'])),afterMove);
+ await button('Reset anchor').click();await ready();
+ assert.equal((await saved()).edits.at(-1).anchor,null);
+ await click('undo');await click('undo');await ready();
  await p.locator('#chart-0 select').selectOption('charter');
  await button('Shield').click();await p.locator('#modal').getByRole('button',{name:'Star',exact:true}).click();
  const updated=await saved();

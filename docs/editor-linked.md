@@ -10,7 +10,7 @@ Try [placing Shinglewatch](editor-registration.md). Choose **Place** on the Glas
 
 1. **Move site** is selected at Spire Hill. Enter X 357 and Y 244, then choose **Apply**. The first pin goes from (340, 252) to (357, 244). On the Pilot’s Chart it moves from (343, 246) to (360, 238). Look at the bends in Ridge road. Each chart retains its own survey.
 2. Choose **Journey** to compare Reedhaven to Highmere. Each result uses the current chart’s roads and scale. The change from the starting distance appears under the result. **Fit journeys** frames the route.
-3. Return to **Select** and choose **Move drawing**. Drag the tower a little to clear the road. Only the illustration moves. The journey is unchanged. Choose **Return drawing to its pin** to centre it again.
+3. Return to **Select** and choose **Move drawing**. Drag the tower a little to clear the road. Only the illustration moves. The journey is unchanged. Choose **Return drawing to its pin** to clear the pixel offset.
 4. Set one chart to **First charter** and the other to **Harbour survey**. Change the **Shield** on the first chart. The survey keeps its own shield. The **Update both maps** control is available when the site and date match.
 5. Choose **River → Map ink** on the Glass Coast. Pick **East fork** and move a bend. It remains a stream. Choose **Navigable** for the boat route on Lantern Brook.
 6. Paint a strip of woodland, then undo it. Try **Preview** to check the edited sheet with the actual reader. Switch to the other preview using the button below the map.
@@ -23,7 +23,7 @@ Try [placing Shinglewatch](editor-registration.md). Choose **Place** on the Glas
 | Edit | Scope |
 | --- | --- |
 | Move a site | All dates on the active chart. **Move site on both maps** also transfers the displacement to a registered counterpart when both maps have a scale. |
-| Move or resize a drawing | The active chart alone. Travel still uses the pin. |
+| Move, anchor or resize a drawing | The active chart alone. Travel still uses the pin. You can set an anchor for one date or all dates. |
 | Change details, drawing or shield | The displayed date. A paired edit requires the same stable place ID and era on both charts. Only the fields you change are copied. |
 | Add a site | Choose the first point. If there is a supported match, check the suggestion on the other chart. **Place here** confirms a link on the shared date. **Skip** retains just the first point. **Place on** lets you try again or choose a point manually. |
 | Edit a road or navigable reach | Use **Edit on both maps** where offered. Each network retains its stop order and own sampling. New paths start on one chart. |
@@ -32,6 +32,14 @@ Try [placing Shinglewatch](editor-registration.md). Choose **Place** on the Glas
 A shared move multiplies the X and Y displacement by the ratio of the two `milesPerUnit` values. This suits two aligned, north-up surveys with local differences. Check the result on each sheet, especially near shores and mountain passes. For rotated charts, distorted projections or independent new surveys, turn off the shared move and position each pin separately. [New links](editor-registration.md) use nearby landmark pairs for the initial estimate. Once confirmed, each pin retains its own position.
 
 The **Drawing** picker offers the current art pack, the Glass Coast kit and validated [Symbol Editor](https://github.com/Balerion300/atlas-symbol-editor) JSON. An adapter may provide an additional local shelf. A new picture in a proposal carries its editable drawing. Treat proposals and generated editor pages as private working files.
+
+### Draw on one side of a pin
+
+On the Glass Coast, select **Spire Hill** and open **Move drawing → Drawing anchor**. Choose **Bottom right**, then **Set anchor**. The bottom-right corner now sits at the pin, leaving the tower above and to its left as you zoom. That keeps the picture west of Lantern Brook. Switch to **Bottom left** to compare the opposite bank. Check the journey from Reedhaven on both charts. Its distance stays the same.
+
+For a custom point, enter percentages from the left and top of the picture. A value of 50 in each field places its centre on the pin. Any pixel offset still applies to that point. **Return drawing to its pin** clears the offset. **Reset anchor** restores the inherited placement from the site or symbol.
+
+The default changes only the displayed date on this chart. **All dates on this chart** replaces any dated anchors here. The other chart, the underlying symbol and the travel network stay unchanged. Proposals record an `anchor` edit with fractions between 0 and 1, an era key (or `*` for all dates) and a single chart. A null anchor clears the override. Older editors cannot replay this operation. Use the same or a newer engine to review and apply the proposal.
 
 Learn how [connected routes and stops](editor-network.md), [physical channels](editor-channels.md) and [tiled backgrounds](editor-tiles.md) work. A boat landing can be separate from a town pin. The journey check identifies excluded approaches. Use **Preview** to try custom travel speeds and multi-leg journeys.
 

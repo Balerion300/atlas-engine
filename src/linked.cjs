@@ -39,14 +39,24 @@ function fingerprints(config,project){
   for(const [index,op] of project.edits.entries()){
    if(op.side!==side&&!op.pair&&op.type!=='pair')continue;
    const {type,id}=op;
-   if(['move','offset','size','facts','icon','shield','add','pair'].includes(type)){
+   if(['move','offset','anchor','size','facts','icon','shield','add','pair'].includes(type)){
     sites.add(id);
     if(type==='move'){moved.add(id);network=true}
     if(op.key)symbols.add(op.key)
-    if(['icon','shield','pair'].includes(type)){
+    if(['icon','shield','pair','anchor'].includes(type)){
      const p=places.get(id),arm=art.shields?.[id],icons=art.byPlace?.[id];
      for(const era of op.era==='*'?w.eras:[op.era]){
       const date=p?.dates?.[era];
+      if(type==='anchor'){
+       if(!p||!Project.visible(p,era))continue;
+       const key=date?.icon||p.icon||date?.symbol||icons?.[era]||icons?.['*']||art.defaults?.[p.kind];
+       if(typeof key==='string'){
+        symbols.add(key);
+        const detail=art.symbols?.[key]?.detail?.symbol;
+        if(typeof detail==='string')symbols.add(detail)
+       }
+       continue
+      }
       const prior=type==='shield'?(typeof arm==='string'?arm:arm?.[era]||arm?.['*'])||date?.shield||p?.shield:
        date?.icon||p?.icon||icons?.[era]||icons?.['*']||art.defaults?.[p?.kind];
       if(typeof prior==='string')symbols.add(prior)

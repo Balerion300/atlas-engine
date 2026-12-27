@@ -147,7 +147,7 @@ const AtlasProject=(()=>{
   return new Draft({...pack,editor:pack.editor||{schema:1,next:1,shapes:{},marks:{},locked:[]}})
  }
  const properties={
-  move:['id','point','pair'],offset:['id','offset'],size:['id','size'],facts:['id','era','values','pair'],
+  move:['id','point','pair'],offset:['id','offset'],anchor:['id','era','anchor'],size:['id','size'],facts:['id','era','values','pair'],
   icon:['id','era','key','artwork','pair'],shield:['id','era','key','artwork','pair'],
   add:['id','name','kind','point','key','artwork','era'],pair:['id','point','era','key','artwork'],
   route:['edit','pair'],paint:['tool','points','radius','size','density','name','smooth','clip'],
@@ -168,7 +168,7 @@ const AtlasProject=(()=>{
   const title=name=>({type:op.type,name,changes,reason:op.reason||'',id,era:op.type==='erase'?undefined:op.era});
   const change=(side,text)=>changes.push({side,text});
   let summary;
-  if(['move','offset','size','facts',...drawings].includes(op.type)){
+  if(['move','offset','anchor','size','facts',...drawings].includes(op.type)){
    need(place,'Unknown place.');
    if(both)need(links.has(id)&&location(other,id),'Place the matching site on the other chart first.');
    summary=title(place.name);
@@ -187,6 +187,21 @@ const AtlasProject=(()=>{
     change(s,fmt(place.offset||[0,0])+' → '+fmt(op.offset)+' px');
     place.offset=op.offset.slice();
     for(const v of Object.values(place.dates||{}))delete v.offset
+   }else if(op.type==='anchor'){
+    const all=op.era==='*',a=op.anchor;
+    need(all||m.world.eras.includes(op.era)&&visible(place,op.era),'The place is unavailable on that date.');
+    need(a===null||vector(a)&&a.every(n=>finite(n,0,1)),'Choose an anchor between 0 and 100 percent.');
+    // Reset means inherit the place or symbol anchor, including later changes
+    // to the library. It must not freeze the current fallback into the pack.
+    const target=all?place:place.dates?.[op.era];
+    const describe=v=>v?v.map(n=>clean(n*100)+'%').join(', '):'inherited';
+    const before=describe(target?.anchor);
+    const count=all?Object.values(place.dates||{}).filter(v=>v.anchor!=null).length:0;
+    if(a===null){if(target)delete target.anchor}
+    else if(all)place.anchor=a.slice();
+    else ((place.dates??={})[op.era]??={}).anchor=a.slice();
+    if(all)for(const v of Object.values(place.dates||{}))delete v.anchor;
+    change(s,'Drawing anchor · '+before+' → '+describe(a)+(count?' · replaces '+count+' dated anchor'+(count===1?'':'s'):''))
    }else if(op.type==='size'){
     need(finite(op.size,6,400),'Use a drawing size between 6 and 400 pixels.');
     const before=variant(m,id,place.available?.[0]||m.era)?.iconSize??'automatic';

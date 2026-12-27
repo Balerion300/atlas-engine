@@ -115,6 +115,22 @@ test('guard the registered charts, survey point, dated source fields, art and li
  assert.throws(()=>rebase(fresh(source),file),/outside the review tool/)
 });
 
+test('an anchor protects its original drawing during review and rebase',t=>{
+ const file=scratch(t),source=coastPair(),anchor={type:'anchor',side:0,id:hill,era:'*',anchor:[.93,.12]};
+ save(propose(open(source,file),anchor));
+ assert.deepEqual(open(source,file).applied.resolve(0,hill,'survey').anchor,anchor.anchor);
+ const changed=fresh(source);
+ changed.maps[0].art.symbols.tower.anchor=[.6,.8];
+ assert.throws(()=>rebase(changed,file),/Rebase conflict/);
+ const unrelated=fresh(source);
+ site(unrelated,hill,1).anchor=[0,.2];
+ save(rebase(unrelated,file));
+ const revised=open(unrelated,file);
+ assert.deepEqual(revised.applied.resolve(0,hill,'charter').anchor,anchor.anchor);
+ assert.deepEqual(revised.applied.resolve(1,hill,'charter').anchor,[0,.2]);
+ save(revised.review(null));assert.equal(open(unrelated,file).count,0)
+});
+
 test('the original road and river handles and the painted tributary remain registered',t=>{
  const file=scratch(t),source=coastPair(),road='Ridge road';
  const route=(kind,key,index,point)=>({type:'route',side:0,pair:kind!=='channel',edit:{kind,key,action:'move',index,point}});
